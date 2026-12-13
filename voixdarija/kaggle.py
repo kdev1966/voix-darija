@@ -168,7 +168,8 @@ def etat_dataset(dataset: str) -> dict | None:
     """{"status": ..., "current_version_number": ...}, ou None s'il n'existe pas."""
     r = appeler("datasets", "status", dataset, "--format", "json", verifier=False)
     if r.returncode != 0:
-        if re.search(r"404|not found|permission", r.stdout + r.stderr, re.I):
+        # Kaggle répond 403 (et non 404) pour un dataset privé qui n'existe pas.
+        if re.search(r"40[34] client error|not found|forbidden|permission", r.stdout + r.stderr, re.I):
             return None
         appeler("datasets", "status", dataset, "--format", "json")  # lève avec le message
     try:
@@ -207,7 +208,7 @@ def etat_notebook(notebook: str) -> tuple[str, str]:
     r = appeler("kernels", "status", notebook, verifier=False)
     sortie = r.stdout + r.stderr
     if r.returncode != 0:
-        if re.search(r"404|not found|permission .* was denied", sortie, re.I):
+        if re.search(r"40[34] client error|not found|forbidden|permission .* was denied", sortie, re.I):
             return "absent", ""
         appeler("kernels", "status", notebook)  # lève avec le message
     m = re.search(r'has status "([^"]+)"', sortie)

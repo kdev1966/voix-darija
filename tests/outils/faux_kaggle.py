@@ -32,7 +32,8 @@ if commande == ["config", "view"]:
     print(f"Configuration values from /x\n- username: {etat['compte']}\n- auth_method: oauth")
 elif commande == ["datasets", "status"]:
     if etat.get("dataset") is None:
-        print("404 Client Error: Not Found for url", file=sys.stderr)
+        # Comme Kaggle : 403 pour un dataset privé absent.
+        print("403 Client Error: Forbidden for url: https://api.kaggle.com/v1/x", file=sys.stderr)
         fin(1)
     print(json.dumps({"status": "ready", "current_version_number": etat["dataset"]["version"]}))
 elif commande == ["datasets", "create"]:
