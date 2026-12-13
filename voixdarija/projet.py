@@ -7,6 +7,8 @@
       clips/             phrases découpées, produit par `voix decouper` (hors git)
       dataset/<arch>/    dataset d'entraînement, produit par `voix dataset` (hors git)
       ecoute.html        page d'écoute, produite par `voix ecouter` (hors git)
+      kaggle/            envoi préparé par `voix entrainer` (hors git)
+      modeles/<date>/    modèles rapatriés par `voix recuperer` (hors git)
 
 Les phonèmes sont calculés depuis l'arabizi avec le convertisseur du dialecte.
 Si script.tsv contient une colonne phonemes, elle doit être identique au
@@ -34,6 +36,17 @@ MODELE = {
     "script": "script.tsv",
     "sessions": [],
     "decoupage": {},
+    "entrainement": {},
+    "kaggle": {"compte": ""},
+}
+
+# Valeurs par défaut de "entrainement" dans voix.json.
+ENTRAINEMENT = {
+    "epochs": 1000,
+    "lot": 16,
+    "validation_tous_les": 10,     # epochs entre deux validations (et checkpoints)
+    "warmstart_vocodeur": "",      # checkpoint Piper pour démarrer le vocodeur
+    "garder_checkpoint": True,     # garder last.ckpt dans la sortie Kaggle
 }
 
 
@@ -109,6 +122,10 @@ class Projet:
         if inconnus:
             raise ErreurProjet(f"réglages de découpage inconnus : {sorted(inconnus)} "
                                f"(connus : {sorted(connus)})")
+        inconnus = set(c["entrainement"]) - set(ENTRAINEMENT)
+        if inconnus:
+            raise ErreurProjet(f"réglages d'entraînement inconnus : {sorted(inconnus)} "
+                               f"(connus : {sorted(ENTRAINEMENT)})")
 
     # --- chemins ------------------------------------------------------------
     def chemin(self, *parties: str) -> str:
@@ -129,6 +146,10 @@ class Projet:
     @property
     def reglages_decoupage(self) -> ReglagesDecoupage:
         return ReglagesDecoupage(**self.config["decoupage"])
+
+    @property
+    def reglages_entrainement(self) -> dict:
+        return {**ENTRAINEMENT, **self.config["entrainement"]}
 
     # --- script et sessions -------------------------------------------------
     def phrases(self) -> list[PhraseScript]:

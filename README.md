@@ -19,7 +19,45 @@ bin/voix verifier othman     # script, phonèmes, sessions, niveaux audio
 bin/voix decouper othman     # sessions -> un clip WAV par phrase + rapport
 bin/voix ecouter  othman     # page HTML d'écoute, clips suspects en tête
 bin/voix dataset  othman     # dataset de l'architecture du projet (Piper)
+bin/voix entrainer othman    # envoie le dataset et lance l'entraînement sur Kaggle
+bin/voix suivre   othman     # état du run et derniers bilans (--attendre, --journal N)
+bin/voix recuperer othman    # rapatrie le modèle ONNX dans voix/othman/modeles/<date>/
 ```
+
+### Kaggle
+
+L'entraînement tourne sur Kaggle (GPU T4 gratuit, ~30 h par semaine, 12 h au
+plus par run), piloté par le CLI officiel. Il demande Python 3.10+ ; on
+l'installe donc à part, dans `.venv` (hors git) :
+
+```
+/usr/local/bin/python3.12 -m venv .venv
+.venv/bin/pip install kaggle six
+.venv/bin/kaggle auth login        # une fois : connexion dans le navigateur
+```
+
+`voix entrainer` régénère le dataset, l'envoie comme dataset **privé**
+`<compte>/voix-darija-<nom>-donnees` (nouvelle version à chaque fois), produit
+le notebook depuis `voixdarija/architectures/piper_kaggle.ipynb` avec les
+réglages de `voix.json` et le lance (notebook **privé**
+`<compte>/voix-darija-<nom>`). Il refuse de lancer si un run est déjà en cours.
+`--preparer` écrit seulement `voix/<nom>/kaggle/` pour relecture, sans rien
+envoyer.
+
+Réglages dans `voix.json` (valeurs par défaut) :
+
+```json
+"entrainement": {"epochs": 1000, "lot": 16, "validation_tous_les": 10,
+                 "warmstart_vocodeur": "", "garder_checkpoint": true},
+"kaggle": {"compte": ""}
+```
+
+`compte` vide : celui de `kaggle auth login`. Le notebook imprime un bilan
+toutes les 5 minutes, arrête le run après 30 minutes sans activité (ni
+checkpoint, ni journal, ni CPU) et, à la fin, ne garde dans sa sortie que le
+modèle, sa config, le journal et le dernier checkpoint. `voix recuperer`
+télécharge le modèle sans le checkpoint (`--avec-checkpoint` pour l'avoir) ;
+après un échec, il ne rapatrie que les journaux (dossier `<date>-echec`).
 
 Chaque voix est un dossier de `voix/` :
 
@@ -32,6 +70,8 @@ voix/othman/
   clips/                      wav/, decoupage.json, rapport (hors git)
   dataset/piper/              wav/, metadata.csv, carte     (hors git)
   ecoute.html                                               (hors git)
+  kaggle/                     envoi préparé par voix entrainer (hors git)
+  modeles/<date>/             modèles rapatriés                (hors git)
 ```
 
 Dans `voix.json`, chaque session couvre une plage continue du script :
@@ -60,12 +100,15 @@ voixdarija/                 bibliothèque standard + ffmpeg
   verification.py             contrôles audio avant découpage
   clips.py                    découpage des sessions, decoupage.json, rapport
   ecoute.py                   page d'écoute
+  kaggle.py                   dataset et notebook Kaggle par le CLI officiel
   phonemes/tunisien.py        arabizi -> phonèmes, darija tunisienne
   audio/decoupage.py          détection de parole et découpage en phrases
-  architectures/piper.py      dataset Piper (phoneme_ids)
+  architectures/piper.py      dataset Piper (phoneme_ids), notebook Kaggle
+  architectures/piper_kaggle.ipynb   modèle du notebook d'entraînement
 tests/                      tests unitaires et de non-régression
   reference/                  dataset de référence (phase A, 2026-12-13)
-kaggle/                     notebook d'entraînement Piper
+  outils/faux_kaggle.py       faux CLI Kaggle pour les tests
+kaggle/                     mode d'emploi manuel de la phase A (historique)
 ```
 
 Les enregistrements, les WAV et les modèles ne sont jamais versionnés

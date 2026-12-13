@@ -76,3 +76,39 @@ def ecrire_dataset(phrases: list[PhraseScript], dossier_clips: str, sortie: str)
         json.dump(id_map, f, ensure_ascii=False, indent=2)
         f.write("\n")
     return {"phrases": len(lignes), "symboles": len(id_map)}
+
+
+# --- Entraînement sur Kaggle -------------------------------------------------
+NOTEBOOK_KAGGLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "piper_kaggle.ipynb")
+
+
+def notebook_kaggle(nom_voix: str, phrases: int, sample_rate: int, entrainement: dict) -> dict:
+    """Notebook d'entraînement : le modèle piper_kaggle.ipynb, réglages remplis.
+
+    `entrainement` : réglages de voix.json (voir projet.ENTRAINEMENT).
+    """
+    valeurs = {
+        "VOICE_NAME": nom_voix,
+        "PHRASES": phrases,
+        "SAMPLE_RATE": sample_rate,
+        "EPOCHS": int(entrainement["epochs"]),
+        "BATCH_SIZE": int(entrainement["lot"]),
+        "VALIDATION_EVERY": int(entrainement["validation_tous_les"]),
+        "VOCODER_WARMSTART_CKPT": str(entrainement["warmstart_vocodeur"]),
+        "KEEP_CHECKPOINT": bool(entrainement["garder_checkpoint"]),
+    }
+    with open(NOTEBOOK_KAGGLE, encoding="utf-8") as f:
+        notebook = json.load(f)
+    cellules = [c for c in notebook["cells"] if "parametres" in c["metadata"].get("tags", [])]
+    if len(cellules) != 1:
+        raise ValueError(f"{NOTEBOOK_KAGGLE} : il faut exactement une cellule « parametres »")
+    cellule = cellules[0]
+    attendus = [l.split("=")[0].strip() for l in cellule["source"]
+                if "=" in l and not l.lstrip().startswith("#")]
+    if sorted(attendus) != sorted(valeurs):
+        raise ValueError(f"réglages du modèle {attendus} ≠ réglages fournis {sorted(valeurs)}")
+    lignes = ["# --- Réglages : écrits par `voix entrainer` ----------------------------------\n"]
+    lignes += [f"{nom} = {valeurs[nom]!r}\n" for nom in attendus]
+    lignes[-1] = lignes[-1].rstrip("\n")
+    cellule["source"] = lignes
+    return notebook

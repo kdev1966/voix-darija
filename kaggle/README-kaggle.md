@@ -1,5 +1,9 @@
 # Phase A sur Kaggle — mode d'emploi
 
+> **Historique.** Mode d'emploi manuel écrit par Muse. Remplacé par
+> `voix entrainer` / `voix suivre` / `voix recuperer` (voir le README) ; le
+> notebook est devenu `voixdarija/architectures/piper_kaggle.ipynb`.
+
 Préparé le 2026-12-13. **Rien n'est envoyé sur Kaggle sans le feu vert d'Othman.**
 
 ## Contenu de l'archive `voix-darija-piper-phase-a.zip`
