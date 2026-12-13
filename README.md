@@ -9,22 +9,63 @@ Objectifs de l'outil : plusieurs voix (plusieurs locuteurs), des volumes
 croissants (phase A : 100 phrases ; phase B : 2–3 h), plusieurs architectures
 (Piper/VITS d'abord, tiny-voca ensuite). Entraînement sur Kaggle (GPU gratuit).
 
-## Structure
+## Utilisation
+
+Sans installation, depuis le dépôt (Python 3.9+ et ffmpeg) :
 
 ```
-voix-darija/
-  voixdarija/                 le paquet Python (bibliothèque standard + ffmpeg)
-    script.py                   lecture du script de phrases (TSV)
-    phonemes/tunisien.py        arabizi -> phonèmes, darija tunisienne
-    audio/decoupage.py          détection de parole et découpage en phrases
-    architectures/piper.py      dataset Piper (phoneme_ids), rapport de découpage
-  tests/                      tests unitaires et de non-régression
-    reference/                  dataset de référence (phase A, 2026-12-13)
-  script/                     script d'enregistrement des 100 phrases test
-  dataset/                    phonèmes des 100 phrases (TSV)
-  kaggle/                     notebook d'entraînement Piper
-  enregistrements/            enregistrements originaux (hors git)
-  modele/                     modèles ONNX (hors git)
+bin/voix nouveau  amina --locuteur "Amina"   # crée voix/amina/
+bin/voix verifier othman     # script, phonèmes, sessions, niveaux audio
+bin/voix decouper othman     # sessions -> un clip WAV par phrase + rapport
+bin/voix ecouter  othman     # page HTML d'écoute, clips suspects en tête
+bin/voix dataset  othman     # dataset de l'architecture du projet (Piper)
+```
+
+Chaque voix est un dossier de `voix/` :
+
+```
+voix/othman/
+  voix.json                   locuteur, dialecte, architecture, sessions, réglages
+  script.tsv                  id, texte_arabe, arabizi (phonemes : facultatif)
+  script-enregistrement.md    script lu au micro
+  enregistrements/            sessions enregistrées         (hors git)
+  clips/                      wav/, decoupage.json, rapport (hors git)
+  dataset/piper/              wav/, metadata.csv, carte     (hors git)
+  ecoute.html                                               (hors git)
+```
+
+Dans `voix.json`, chaque session couvre une plage continue du script :
+
+```json
+"sessions": [
+  {"fichier": "enregistrements/session-01.m4a", "phrases": ["darija_001", "darija_025"]}
+]
+```
+
+`"decoupage": {}` accepte les réglages de `ReglagesDecoupage`
+(`voixdarija/audio/decoupage.py`), par exemple `{"marge_s": 0.3}`.
+
+Alertes de `decouper` : **débit** (durée de parole hors de 0,70–1,35 fois la
+durée attendue : texte et audio ne correspondent peut-être pas) et **début/fin
+serrés** (moins de 0,10 s de silence gardé). Une fin de mot très douce peut
+passer sous le seuil de détection sans déclencher d'alerte : seule l'écoute
+le garantit.
+
+## Structure du code
+
+```
+voixdarija/                 bibliothèque standard + ffmpeg
+  cli.py                      commande voix
+  projet.py                   projets de voix (voix.json, script, sessions)
+  verification.py             contrôles audio avant découpage
+  clips.py                    découpage des sessions, decoupage.json, rapport
+  ecoute.py                   page d'écoute
+  phonemes/tunisien.py        arabizi -> phonèmes, darija tunisienne
+  audio/decoupage.py          détection de parole et découpage en phrases
+  architectures/piper.py      dataset Piper (phoneme_ids)
+tests/                      tests unitaires et de non-régression
+  reference/                  dataset de référence (phase A, 2026-12-13)
+kaggle/                     notebook d'entraînement Piper
 ```
 
 Les enregistrements, les WAV et les modèles ne sont jamais versionnés
@@ -36,10 +77,11 @@ Les enregistrements, les WAV et les modèles ne sont jamais versionnés
 python3 -m unittest discover -s tests -t . -v
 ```
 
-Le test de non-régression audio redécoupe les vrais enregistrements et vérifie
-que l'outil redonne exactement le dataset de la phase A (métadonnées, carte des
-symboles, bornes au centième de seconde, longueur de chaque WAV). Il est ignoré
-si `enregistrements/` ou ffmpeg sont absents.
+Le test de non-régression audio redécoupe les vrais enregistrements
+(`voix/othman/enregistrements/`) et vérifie que l'outil redonne exactement le
+dataset de la phase A (métadonnées, carte des symboles, bornes au centième de
+seconde, longueur de chaque WAV). Il est ignoré si les enregistrements ou
+ffmpeg sont absents.
 
 ## Historique
 

@@ -18,19 +18,22 @@ import unittest
 import wave
 import zipfile
 
+from voixdarija import clips
 from voixdarija.architectures import piper
 from voixdarija.script import lire_script
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REFERENCE = os.path.join(RACINE, "tests", "reference")
-ENREGISTREMENTS = os.path.join(RACINE, "enregistrements")
+ENREGISTREMENTS = os.path.join(RACINE, "voix", "othman", "enregistrements")
 ARCHIVE = os.path.join(RACINE, "kaggle", "voix-darija-piper-phase-a.zip")
 SESSIONS = [os.path.join(ENREGISTREMENTS, f"session-0{n}.m4a") for n in range(1, 5)]
 
 
 def tableaux(rapport: str) -> str:
-    """Partie du rapport à partir de la première session (sans l'en-tête daté)."""
-    return rapport[rapport.index("\n## Session"):]
+    """Tableaux des sessions : sans l'en-tête daté ni la section des coupes serrées."""
+    debut = rapport.index("\n## Session")
+    fin = rapport.find("\n## Coupes", debut)
+    return rapport[debut:] if fin < 0 else rapport[debut:fin]
 
 
 def echantillons(donnees: bytes) -> array.array:
@@ -44,14 +47,17 @@ def echantillons(donnees: bytes) -> array.array:
 class TestNonRegressionAudio(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.sortie = tempfile.mkdtemp(prefix="voixdarija-test-")
-        phrases = lire_script(os.path.join(RACINE, "dataset", "phonemes-100-phrases.tsv"))
+        cls.temp = tempfile.mkdtemp(prefix="voixdarija-test-")
+        cls.clips = os.path.join(cls.temp, "clips")
+        cls.sortie = os.path.join(cls.temp, "dataset")
+        phrases = lire_script(os.path.join(REFERENCE, "phonemes-100-phrases.tsv"))
         sessions = [(s, i * 25, (i + 1) * 25) for i, s in enumerate(SESSIONS)]
-        cls.resume = piper.ecrire_dataset(phrases, sessions, cls.sortie)
+        cls.decoupage = clips.decouper_sessions(phrases, sessions, cls.clips, 22050)
+        cls.resume = piper.ecrire_dataset(phrases, cls.clips, cls.sortie)
 
     @classmethod
     def tearDownClass(cls):
-        shutil.rmtree(cls.sortie)
+        shutil.rmtree(cls.temp)
 
     def lire(self, dossier, nom):
         with open(os.path.join(dossier, nom), encoding="utf-8") as f:
@@ -63,7 +69,7 @@ class TestNonRegressionAudio(unittest.TestCase):
                 self.assertEqual(self.lire(self.sortie, nom), self.lire(REFERENCE, nom))
 
     def test_bornes_de_decoupage_identiques(self):
-        self.assertEqual(tableaux(self.lire(self.sortie, "rapport-decoupage.md")),
+        self.assertEqual(tableaux(self.lire(self.clips, "rapport-decoupage.md")),
                          tableaux(self.lire(REFERENCE, "rapport-decoupage.md")))
 
     def test_wav_meme_longueur(self):
@@ -89,8 +95,8 @@ class TestNonRegressionAudio(unittest.TestCase):
     def test_resume(self):
         self.assertEqual(self.resume["phrases"], 100)
         self.assertEqual(self.resume["symboles"], 52)
-        self.assertEqual(self.resume["a_ecouter"],
-                         ["darija_021", "darija_027", "darija_059", "darija_082"])
+        debit = [p["id"] for p in self.decoupage["phrases"] if "débit" in p["alertes"]]
+        self.assertEqual(debit, ["darija_021", "darija_027", "darija_059", "darija_082"])
 
 
 if __name__ == "__main__":

@@ -21,3 +21,10 @@ venv/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Projets de voix : seuls voix.json et le script sont versionnés
+voix/*/enregistrements/
+voix/*/clips/
+voix/*/dataset/
+voix/*/modeles/
+voix/*/ecoute.html

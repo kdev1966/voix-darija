@@ -13,7 +13,7 @@ from voixdarija.script import lire_script
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REFERENCE = os.path.join(RACINE, "tests", "reference")
-TSV = os.path.join(RACINE, "dataset", "phonemes-100-phrases.tsv")
+TSV = os.path.join(REFERENCE, "phonemes-100-phrases.tsv")
 
 
 class TestPhonemesTunisien(unittest.TestCase):

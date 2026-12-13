@@ -1,0 +1,4 @@
+#!/bin/sh
+# Lance la commande `voix` depuis le dépôt, sans installation.
+RACINE="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHONPATH="$RACINE${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m voixdarija "$@"

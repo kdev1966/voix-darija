@@ -1,0 +1,14 @@
+{
+  "locuteur": "Othman",
+  "dialecte": "tunisien",
+  "architecture": "piper",
+  "sample_rate": 22050,
+  "script": "script.tsv",
+  "sessions": [
+    {"fichier": "enregistrements/session-01.m4a", "phrases": ["darija_001", "darija_025"]},
+    {"fichier": "enregistrements/session-02.m4a", "phrases": ["darija_026", "darija_050"]},
+    {"fichier": "enregistrements/session-03.m4a", "phrases": ["darija_051", "darija_075"]},
+    {"fichier": "enregistrements/session-04.m4a", "phrases": ["darija_076", "darija_100"]}
+  ],
+  "decoupage": {}
+}
