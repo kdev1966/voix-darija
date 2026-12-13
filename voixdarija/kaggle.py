@@ -21,6 +21,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass
 
@@ -222,11 +223,40 @@ def lancer(dossier_notebook: str) -> str:
     return r.stdout.strip()
 
 
-def journal(notebook: str) -> list[str]:
-    r = appeler("kernels", "logs", notebook, verifier=False)
-    if r.returncode != 0:
-        return []
-    return r.stdout.splitlines()
+def reparer_accents(texte: str) -> str:
+    """Le CLI rend parfois l'UTF-8 lu comme du Latin-1 (« prÃ©paration »)."""
+    try:
+        return texte.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return texte
+
+
+def journal(notebook: str, en_cours: bool = False, duree_flux_s: float = 30) -> list[str]:
+    """Lignes du journal du dernier run.
+
+    Pendant un run, `kernels logs` sans option ne renvoie rien : seul le mode
+    flux (-f) donne le journal, rejoué depuis le début. On le lit alors
+    pendant `duree_flux_s` secondes avant de l'interrompre.
+    """
+    if not en_cours:
+        r = appeler("kernels", "logs", notebook, verifier=False)
+        return reparer_accents(r.stdout).splitlines() if r.returncode == 0 else []
+    env = {**os.environ, "PYTHONWARNINGS": "ignore"}
+    with tempfile.TemporaryFile() as sortie:
+        proc = subprocess.Popen(commande_cli() + ["kernels", "logs", "-f", notebook],
+                                stdout=sortie, stderr=subprocess.DEVNULL, env=env)
+        try:
+            proc.wait(timeout=duree_flux_s)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        sortie.seek(0)
+        texte = sortie.read().decode("utf-8", "replace")
+    return reparer_accents(texte).splitlines()
 
 
 def telecharger(notebook: str, destination: str, motif: str) -> list[str]:

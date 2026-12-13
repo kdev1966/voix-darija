@@ -218,7 +218,7 @@ def cmd_suivre(a: argparse.Namespace) -> int:
         if echec:
             print(f"  message de Kaggle : {echec}")
         if etat != "absent":
-            lignes = kaggle.journal(cibles.notebook)
+            lignes = kaggle.journal(cibles.notebook, en_cours=etat == "running")
             if a.journal:
                 print("\n".join(lignes[-a.journal:]))
             else:
