@@ -1,0 +1,402 @@
+{
+ "darija_001.wav": {
+  "echantillons": 70119,
+  "sha256": "1806cebea1ebae437034991e33531a7d3bf6dfa9eb2e76eaee4248800949fecd"
+ },
+ "darija_002.wav": {
+  "echantillons": 55566,
+  "sha256": "86fa0b75478144808f62263480d23d5015ac1ea478eeb3595691e879354cf422"
+ },
+ "darija_003.wav": {
+  "echantillons": 74088,
+  "sha256": "e8d3ede4523d4ca78362b4e8a53c4b7f9338d31f6d34786a39b0ba19ed34336c"
+ },
+ "darija_004.wav": {
+  "echantillons": 67032,
+  "sha256": "35082fd1165e289bfbe799fdc9c93d4510237f94f7929a6ea48e617270f3c177"
+ },
+ "darija_005.wav": {
+  "echantillons": 48069,
+  "sha256": "cfcf2a867c2cdc7c16bc871096ef171e10dd647e7c1c495ad949e8ac1d863e9c"
+ },
+ "darija_006.wav": {
+  "echantillons": 68355,
+  "sha256": "3dfbb8658b92e3003509535634dbf5eb615e5fe941dcae60f815b1ba0ef1eeb7"
+ },
+ "darija_007.wav": {
+  "echantillons": 42336,
+  "sha256": "f4c1141e7c03deb095d5ee98504e5ed845ae104f3e445a1cd35ffedeac780666"
+ },
+ "darija_008.wav": {
+  "echantillons": 63945,
+  "sha256": "ec22ef00bbf66ee7840af2eef3ab111bb661cb24bb4d774e200ff8dc0eee1668"
+ },
+ "darija_009.wav": {
+  "echantillons": 66591,
+  "sha256": "52fac3177609c239a3b71c88c5f13729fa5199fe13ac6750eaab07081567a0cb"
+ },
+ "darija_010.wav": {
+  "echantillons": 67473,
+  "sha256": "1b03a803c4fb96eb47e41c884a3cae60279255bbc25303f8afe791edb1360697"
+ },
+ "darija_011.wav": {
+  "echantillons": 73206,
+  "sha256": "16f18d0981bb7d12c550667cc1b11c8dd2f25d71850362264ec6b8142aee640f"
+ },
+ "darija_012.wav": {
+  "echantillons": 74529,
+  "sha256": "f6ae8f26e92c07208493ad2a5a0467a24be9d4e5a1ee3ac50f2943c525c8050f"
+ },
+ "darija_013.wav": {
+  "echantillons": 64166,
+  "sha256": "7472bdcbdcbf1184eff516926b2f97e7cca2cd4fba9b402a4475ec5e22695bf4"
+ },
+ "darija_014.wav": {
+  "echantillons": 46525,
+  "sha256": "44aadd5545da2d78e8d6299d7a362c467d4e288f23084fc1ef73e431d0e1463c"
+ },
+ "darija_015.wav": {
+  "echantillons": 51156,
+  "sha256": "ba999963bd5bb618d98642918a52f9c8fe8f9687ba5b360cb4473936155159ca"
+ },
+ "darija_016.wav": {
+  "echantillons": 45864,
+  "sha256": "aed11ccbfa98b3cbc7a71f62faf81e9f406cfa71a67d19fc82633d6e78995eac"
+ },
+ "darija_017.wav": {
+  "echantillons": 38808,
+  "sha256": "d5deed70fc94f2684f785c3bdd9a667c0a593a38ce384b2602962df050101a98"
+ },
+ "darija_018.wav": {
+  "echantillons": 59976,
+  "sha256": "cc6438f56848ec9bb3e97002e9f4c4ea73836f43603d5b2a9ec08d82c01d8f9a"
+ },
+ "darija_019.wav": {
+  "echantillons": 67473,
+  "sha256": "10ef695cf2ea0fb081781d3588bbc16672f21bd00281cbc56771c945985c16e9"
+ },
+ "darija_020.wav": {
+  "echantillons": 48510,
+  "sha256": "1f7eeb7966f314542b1a2f4bdda5a36c4c90261526c8b0f3173827f159beef59"
+ },
+ "darija_021.wav": {
+  "echantillons": 39249,
+  "sha256": "74b09d9b78e93ec7cb717279feed8db6e79951750414782771be6eca37991cc9"
+ },
+ "darija_022.wav": {
+  "echantillons": 73647,
+  "sha256": "ac31ce56cb234907ef83d6566f06427d91a1130fc490e855a53c131ff37e0f7d"
+ },
+ "darija_023.wav": {
+  "echantillons": 44982,
+  "sha256": "508a4ca92532e86d25caf4a65879ab82ac62bff161c17cc9492308d390470f69"
+ },
+ "darija_024.wav": {
+  "echantillons": 64386,
+  "sha256": "108be320f68c0a21d00fcade10afe63a9e0ca950e48ab3b6bf5142df88cf2cc4"
+ },
+ "darija_025.wav": {
+  "echantillons": 63504,
+  "sha256": "bdc0f99a35c9fea7df7c8b070bb2cbd1ee86f98316722aae42a27797933fbf43"
+ },
+ "darija_026.wav": {
+  "echantillons": 80703,
+  "sha256": "aae63144e4027cf7445b68a76cbec4c414ff654dc69da1d810fc77ea8199d553"
+ },
+ "darija_027.wav": {
+  "echantillons": 59535,
+  "sha256": "b8ec6cc14a9dbabccf3dbe029bdf134ed4cca3efd6c0e69c1778969b06b9889b"
+ },
+ "darija_028.wav": {
+  "echantillons": 56889,
+  "sha256": "67821af4958a56cd82ba49d92a177163a6f85ef3c72bbc166ccab2c9d9d6668a"
+ },
+ "darija_029.wav": {
+  "echantillons": 56448,
+  "sha256": "8f1f56afc4d4ed8f31bc4e0e49466c3dc514ec63dc81d79cb151f23b0ff5f87d"
+ },
+ "darija_030.wav": {
+  "echantillons": 54243,
+  "sha256": "5484a5db782c2ec3ba020d17286bf044dd3020f523f6c993a662097bf37a4ad7"
+ },
+ "darija_031.wav": {
+  "echantillons": 54243,
+  "sha256": "87ac647d64e080b1a5684d44278b4550b3bf17cfed37a74219ca2f291d2e9c57"
+ },
+ "darija_032.wav": {
+  "echantillons": 58212,
+  "sha256": "30ed684c9bacb9234676e4f16af9e5b98abd56b7c1c4512d040a3c1a31310707"
+ },
+ "darija_033.wav": {
+  "echantillons": 61299,
+  "sha256": "f2c5831e79efdeba59ca6120d762411e51925f9ab50f3f20205293cb24291a05"
+ },
+ "darija_034.wav": {
+  "echantillons": 55125,
+  "sha256": "7ff038578431949f4b9a4236c5a713bad1cc9e40dd0c1d400cc0407040e73bf7"
+ },
+ "darija_035.wav": {
+  "echantillons": 48510,
+  "sha256": "b44ffacd635b6d276e4cc308cb69d8b6ae7908fcae11db7ba4fe36f3e082d35a"
+ },
+ "darija_036.wav": {
+  "echantillons": 46746,
+  "sha256": "52dbbc90f1de72a76baed33b3999cff2f1687c3b38faf7e7e3e59e80bd2bdd40"
+ },
+ "darija_037.wav": {
+  "echantillons": 47628,
+  "sha256": "6fea32ab83f0d39f9b987ee040af75fa544158c8e4e8b273fe82e418e21b06a2"
+ },
+ "darija_038.wav": {
+  "echantillons": 43218,
+  "sha256": "55c2f5d49393d50236dacd571e03282718aee8f7fecbc6f0576b3466496b998e"
+ },
+ "darija_039.wav": {
+  "echantillons": 53802,
+  "sha256": "4601d382defa66598487f971099438009113fa2ba4f7cee94da15de3285a31a6"
+ },
+ "darija_040.wav": {
+  "echantillons": 54243,
+  "sha256": "4b5ed4732aedfd50324f6d4479618ab008b6103ae90af1b0333bc664b5c94ec2"
+ },
+ "darija_041.wav": {
+  "echantillons": 76734,
+  "sha256": "1302a444c7243b42e727a730620f3a5516ebaf830a2ed7c82240ac1bb3297168"
+ },
+ "darija_042.wav": {
+  "echantillons": 50715,
+  "sha256": "315f5df20c98cf160420e918694b60519b531f5cb90b701852ccf1b0d5026e77"
+ },
+ "darija_043.wav": {
+  "echantillons": 67914,
+  "sha256": "2b128abcfe8dff2b565f6aa5b1242aaee7ce9ad453d5e95e22670f086983c486"
+ },
+ "darija_044.wav": {
+  "echantillons": 58212,
+  "sha256": "521197328ec666e8dbddfe894944d484b0e21632316adce7ec1a0b85e2faf31c"
+ },
+ "darija_045.wav": {
+  "echantillons": 70119,
+  "sha256": "e16860006220e139c289baa35f0d579ecefcd249c6c359bf2ec5f4e80f5e4278"
+ },
+ "darija_046.wav": {
+  "echantillons": 52920,
+  "sha256": "b751d848ff19a32076c438a2bcfa266d1c70ec392d2bedc3ed7981d33bdc12a5"
+ },
+ "darija_047.wav": {
+  "echantillons": 61299,
+  "sha256": "73e702b3db742d16558cfba5c9297bd44f84628f028b62b605d09a7326bfe951"
+ },
+ "darija_048.wav": {
+  "echantillons": 51156,
+  "sha256": "e114c3fac1c81e02a2812bcb6e82ec2d560f576adf1dcbc43530dd3431848802"
+ },
+ "darija_049.wav": {
+  "echantillons": 60858,
+  "sha256": "3e9cf732269ed68bca9e611758dda557d9726555085b5b416254edf882c56761"
+ },
+ "darija_050.wav": {
+  "echantillons": 57330,
+  "sha256": "ac653df18a7433cd44f382f9aecd902e80bb6a8d36108a3deb318fb72edeabca"
+ },
+ "darija_051.wav": {
+  "echantillons": 83349,
+  "sha256": "96d9cca1a4c112f34c1f36fa9a91fe7c68323588a72c3dfede8dd9b7d650fe60"
+ },
+ "darija_052.wav": {
+  "echantillons": 52038,
+  "sha256": "87b465f3b87f336ef0a1801c7087d78a917e9621bfa0e393934fe6d6a1c4a6bd"
+ },
+ "darija_053.wav": {
+  "echantillons": 64386,
+  "sha256": "1647ee9c219186febb0ca8f49ead72e1552f8ff33cc8a13c4cc282a03fabea3b"
+ },
+ "darija_054.wav": {
+  "echantillons": 56007,
+  "sha256": "9d989d16d222f0ac4aed28eac7e7dc322f1112cb32e2e5dbd5062b7639b58d0f"
+ },
+ "darija_055.wav": {
+  "echantillons": 55125,
+  "sha256": "d71e310a8621f712ae8eab6bd487f823045f7666e3b7c0dcd5f101e7fccebc11"
+ },
+ "darija_056.wav": {
+  "echantillons": 50715,
+  "sha256": "219c9829ede9f9229588145e8b9e362c992e5c6f59096b4054ecf2e21d0d9205"
+ },
+ "darija_057.wav": {
+  "echantillons": 51597,
+  "sha256": "0bacb3c21040ffe7331ac8f6351967b0d5e57b88199f65a49e971251c2b714c8"
+ },
+ "darija_058.wav": {
+  "echantillons": 57330,
+  "sha256": "16a99446e0470792939a0da0ac618be43ff8e799074ced248f29febfdf7876ee"
+ },
+ "darija_059.wav": {
+  "echantillons": 68796,
+  "sha256": "5e25ac3e2808b4a1588018a9370f9ffa9e7e62fd159fc9464e477074462d4e14"
+ },
+ "darija_060.wav": {
+  "echantillons": 58212,
+  "sha256": "f6a9bfb290460fc11a79ae1ced2b76396121118dcb5e0d6c1a0d60166a3d2580"
+ },
+ "darija_061.wav": {
+  "echantillons": 60858,
+  "sha256": "3410b8342fcab64adf427e177530120064c770926ac0b5efc174a96ababa8776"
+ },
+ "darija_062.wav": {
+  "echantillons": 57330,
+  "sha256": "91d4362d98378f74ad6889abc70d1693b3ea5decbbe680af647b996cca193192"
+ },
+ "darija_063.wav": {
+  "echantillons": 56448,
+  "sha256": "b8958e58aae182af0a7e389f0f86f1bb42eefa95ae02b3d8a763497e54a49e7d"
+ },
+ "darija_064.wav": {
+  "echantillons": 69678,
+  "sha256": "86771f91ebb40a5f24b7b938cbfcefa86b0031e994f99ee6d521fabdbdc76d4f"
+ },
+ "darija_065.wav": {
+  "echantillons": 73647,
+  "sha256": "121a64293e4bd9d4121ba69bf3c8b50f7b2201fc95f68274f112434ef4d367f7"
+ },
+ "darija_066.wav": {
+  "echantillons": 51156,
+  "sha256": "0b02ad1ccf03de3ec9b6a5baa59bff2ef1f621c5c010c1bfad214d7c96008904"
+ },
+ "darija_067.wav": {
+  "echantillons": 62622,
+  "sha256": "763cbb10abfba70554644b58556f6858092272ff4b68de9471dd5eb0762e0bfa"
+ },
+ "darija_068.wav": {
+  "echantillons": 61740,
+  "sha256": "341b25acba38381547d5e003efdd6997d8d7591ef6092240a45a287d614a901f"
+ },
+ "darija_069.wav": {
+  "echantillons": 64386,
+  "sha256": "02ba37c4bae9171521fbd00fb56a3d5c1798fe0d4c8279db118462f7508ec613"
+ },
+ "darija_070.wav": {
+  "echantillons": 47187,
+  "sha256": "ec9ad6ddeec4b6e343e5e6e267c322d26df46d52df50bb62da77205860c9292d"
+ },
+ "darija_071.wav": {
+  "echantillons": 61299,
+  "sha256": "d6246b7a61ff0e6d11cb1955333db68422fb38d83e6a8a61296ceb316896fb3c"
+ },
+ "darija_072.wav": {
+  "echantillons": 52038,
+  "sha256": "7c7264f4dd3ad1af34d11545960c2ad03cb7333fc9d2c37e13dbe5f8f1380323"
+ },
+ "darija_073.wav": {
+  "echantillons": 56007,
+  "sha256": "df83a02bc414e371e48c7016356f0acf6f53fdccf754dcee591002ee60bf8b4b"
+ },
+ "darija_074.wav": {
+  "echantillons": 57771,
+  "sha256": "d0a2f52ef8eea29528a9a848d1010a7a0ed5d10c101d741de3af102dd3dc7147"
+ },
+ "darija_075.wav": {
+  "echantillons": 46746,
+  "sha256": "63fde82266d818139398f9ab3553e8dbbda5b939b9cd5491be35554d88d4e61c"
+ },
+ "darija_076.wav": {
+  "echantillons": 62181,
+  "sha256": "de690c066c517254d3e5a67c7b3d70c6eeb480993f6e2d1570519725b8b7934b"
+ },
+ "darija_077.wav": {
+  "echantillons": 58653,
+  "sha256": "3bd10c815b8faf58a0a4b27440bb6913ca884daecafc83115c5d303b89b5fcdb"
+ },
+ "darija_078.wav": {
+  "echantillons": 47628,
+  "sha256": "6c88da20567615323be8a4fd2b842b36af53a85c62ea893db4863554b2e69cac"
+ },
+ "darija_079.wav": {
+  "echantillons": 56448,
+  "sha256": "ced64d7538a21f2e92268d26ff9a7abd406a7c70db45cca040410b0ccbab99a9"
+ },
+ "darija_080.wav": {
+  "echantillons": 54684,
+  "sha256": "75d0207eb0612b1db7b3da392a1fcee97eee4bcec721446560a321407c716b97"
+ },
+ "darija_081.wav": {
+  "echantillons": 61740,
+  "sha256": "99130e5bb01804c521bac0f82d62ad512f0bb9298d2de80d43aed42c7bb113db"
+ },
+ "darija_082.wav": {
+  "echantillons": 66150,
+  "sha256": "506f33262636d68a39d50bf42a29555a008a562ab0af434ac47cad7815fad2f6"
+ },
+ "darija_083.wav": {
+  "echantillons": 46305,
+  "sha256": "efad57be16596409a060fa14c62945b93cae4e6088b27613c1977383b7998f02"
+ },
+ "darija_084.wav": {
+  "echantillons": 63504,
+  "sha256": "9e1abd680a45e3b6f7a8ccec4501c0da2ecbd854c82fccc99acd2deb24004833"
+ },
+ "darija_085.wav": {
+  "echantillons": 55125,
+  "sha256": "d523ba4fe1b42828f351e6afa67dbc85782b05edecedf57d3395534d8357288f"
+ },
+ "darija_086.wav": {
+  "echantillons": 64386,
+  "sha256": "d1d00f86964519ff2289cd7dc19da75449635590ed90c42ca49a2b2f139f4cb0"
+ },
+ "darija_087.wav": {
+  "echantillons": 46746,
+  "sha256": "0602047ad9865db4689945c5e69b1872ff3ddb6ad246ad728b3fcdd2c13e1843"
+ },
+ "darija_088.wav": {
+  "echantillons": 70560,
+  "sha256": "b1cbb002aa598f73c0f11e43f2e540f71582ccfe805b12aefa4860ad99920586"
+ },
+ "darija_089.wav": {
+  "echantillons": 39249,
+  "sha256": "0b2e3f3139902254d296695ccbca3efc18c5948962401239894bf56f6aefa59d"
+ },
+ "darija_090.wav": {
+  "echantillons": 52479,
+  "sha256": "5120cb9b822230bc7e4db3f91403dbb05fd469223601b32cf9a75ada168b7b04"
+ },
+ "darija_091.wav": {
+  "echantillons": 53802,
+  "sha256": "497ae1f9a313857f26d96e44db103f32c374842fdd86d57f62fc83be1c4f6455"
+ },
+ "darija_092.wav": {
+  "echantillons": 54243,
+  "sha256": "a9cae17ea7a05d66036524d1e98db61f40b7855b9ba33e3b2fb4d8f8343e1be6"
+ },
+ "darija_093.wav": {
+  "echantillons": 67914,
+  "sha256": "c38868904aa44c2a266394074e670ffc24bb443f495519f45e37d8327d6cbb48"
+ },
+ "darija_094.wav": {
+  "echantillons": 65709,
+  "sha256": "d9b50d36913ef5874d2d6052483cd9262348b4513bfb0e8e299046bc5ec3c0e4"
+ },
+ "darija_095.wav": {
+  "echantillons": 39690,
+  "sha256": "ef37e623481ff927e1c9e861082dae319b5b3a443a9a0990f5aad7d87c20415c"
+ },
+ "darija_096.wav": {
+  "echantillons": 50274,
+  "sha256": "1e24c455099b00ef2a618cd3a77a710403a864ece401ad93c8ba8ac4e7ced068"
+ },
+ "darija_097.wav": {
+  "echantillons": 34839,
+  "sha256": "45050f242e23ed188787207e8805290771dfa5ba553dd039eef079c3c15b5ad1"
+ },
+ "darija_098.wav": {
+  "echantillons": 66150,
+  "sha256": "98cbe207bbd1a61ce2352db1b4ab2df548a5729ad7bb8cfc403aa999e1d24328"
+ },
+ "darija_099.wav": {
+  "echantillons": 59094,
+  "sha256": "f2f7264900df654c2b520305b9f224201dafc29649d499ec04d3b6b6a608bd5d"
+ },
+ "darija_100.wav": {
+  "echantillons": 59535,
+  "sha256": "827ae298bfaf8fdbc27942ab69e54f5b54ce2834c21f2e9a708decbfbd7c8e56"
+ }
+}
