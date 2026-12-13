@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Audio : enregistrements originaux et clips découpés (données personnelles, volumineux)
+*.m4a
+*.wav
+*.mp3
+*.flac
+
+# Archives et artefacts générés
+*.zip
+modele/*.onnx
+modele/*.onnx.json
+*.ckpt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
