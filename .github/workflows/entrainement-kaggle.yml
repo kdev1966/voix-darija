@@ -1,0 +1,97 @@
+# Enchaîne des sessions d'entraînement Kaggle (≤ 12 h chacune) sans surveillance.
+#
+# Toutes les 30 minutes, `voix enchainer <voix>` fait un passage :
+#   - run en file ou en cours : rien ;
+#   - run terminé : lit metriques.json ; si la cible d'epochs est atteinte ou
+#     si val_mel ne progresse plus, s'arrête (code 2) ; sinon récupère le
+#     checkpoint et relance le notebook depuis lui (code 0) ;
+#   - run en échec ou session bloquée : s'arrête (code 3).
+# Sur les codes 2 et 3, le workflow se désactive lui-même : le réactiver dans
+# l'onglet Actions (ou `gh workflow enable entrainement-kaggle.yml`).
+#
+# Mise en place : voir README.md, « Enchaîner les sessions (GitHub Actions) ».
+# La clé Kaggle n'existe ici que comme secret du dépôt (KAGGLE_API_TOKEN).
+# Rien n'est commité : le checkpoint transite par le runner, qui est jetable ;
+# seuls les métriques et journaux (.json, .log) sont gardés comme artefact.
+name: Entraînement Kaggle enchaîné
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      voix:
+        description: "Projet de voix (dossier de voix/) ; vide : variable VOIX_ENCHAINEE"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: write      # se désactiver en fin d'enchaînement
+
+concurrency:
+  group: entrainement-kaggle
+  cancel-in-progress: false
+
+jobs:
+  enchainer:
+    # Inactif tant que la variable du dépôt VOIX_ENCHAINEE n'est pas définie
+    # (ou qu'une voix n'est pas donnée à la main).
+    if: ${{ inputs.voix != '' || vars.VOIX_ENCHAINEE != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      VOIX: ${{ inputs.voix || vars.VOIX_ENCHAINEE }}
+      PYTHONWARNINGS: ignore
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: CLI Kaggle
+        run: pip install --quiet kaggle six
+
+      - name: Passage d'enchaînement
+        id: passage
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          if [ -z "$KAGGLE_API_TOKEN" ]; then
+            echo "::error::secret KAGGLE_API_TOKEN absent (README, « Enchaîner les sessions »)"
+            exit 1
+          fi
+          set +e
+          python -m voixdarija enchainer "$VOIX" 2>&1 | tee passage.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          { echo "### voix enchainer $VOIX (code $code)"; echo '```'; cat passage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0) ;;
+            2) echo "::notice::Enchaînement terminé (cible atteinte ou val_mel stable)" ;;
+            3) echo "::error::Run Kaggle en échec ou session bloquée : enchaînement arrêté" ;;
+            *) echo "::error::voix enchainer a échoué (code $code) : nouvel essai au prochain passage"
+               exit "$code" ;;
+          esac
+
+      - name: Métriques et journaux
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: enchainement-${{ github.run_id }}
+          if-no-files-found: ignore
+          retention-days: 30
+          path: |
+            voix/*/modeles/*/metriques.json
+            voix/*/modeles/*/*.log
+            voix/*/kaggle/lancement.json
+
+      - name: Se désactiver en fin d'enchaînement
+        if: ${{ steps.passage.outputs.code == '2' || steps.passage.outputs.code == '3' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow disable entrainement-kaggle.yml --repo "$GITHUB_REPOSITORY"
+          if [ "${{ steps.passage.outputs.code }}" = "3" ]; then exit 1; fi

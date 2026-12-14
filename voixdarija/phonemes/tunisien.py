@@ -1,5 +1,7 @@
-#!/usr/bin/env python3
-"""Front-end phonétique darija v0 — arabizi canonique -> phonèmes (IPA simplifié).
+"""Front-end phonétique darija tunisienne v0 — arabizi canonique -> phonèmes (IPA simplifié).
+
+Origine : dataset/phonemes_darija.py écrit par Muse le 2026-12-13, repris tel
+quel (le test de non-régression vérifie qu'il redonne le TSV de référence).
 
 Entrée : transcription arabizi du script d'enregistrement.
 Sortie : liste de phonèmes, un symbole par phonème, `:` = consonne géminée
@@ -10,6 +12,8 @@ Limites v0 (à corriger dans la transcription, pas dans l'audio) :
 - la longueur des voyelles et l'accent ne sont notés que partiellement ;
 - `kh` et `5` coexistent pour /x/ : les deux sont acceptés ici, à uniformiser.
 """
+from __future__ import annotations
+
 import re
 import sys
 
