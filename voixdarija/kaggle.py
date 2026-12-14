@@ -86,6 +86,24 @@ def appeler(*args: str, verifier: bool = True) -> subprocess.CompletedProcess:
     return r
 
 
+# --- quota GPU --------------------------------------------------------------
+@dataclass
+class Quota:
+    restant_h: float
+    renouvellement: str      # date ISO du renouvellement hebdomadaire
+
+
+def quota_gpu() -> Quota | None:
+    """Heures GPU restantes cette semaine (None si Kaggle ne le dit pas)."""
+    r = appeler("quota", "--format", "json", verifier=False)
+    try:
+        lignes = json.loads(r.stdout[r.stdout.index("["):])
+        gpu = next(l for l in lignes if l.get("resource") == "GPU")
+        return Quota(float(str(gpu["remaining"]).rstrip("h")), str(gpu.get("refreshAt", "")))
+    except (ValueError, StopIteration, KeyError, TypeError, AttributeError):
+        return None
+
+
 # --- identité ---------------------------------------------------------------
 def verifier_connexion() -> None:
     """Lève ErreurKaggle(CONNEXION) si la connexion a expiré.

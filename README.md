@@ -77,19 +77,23 @@ Réglages dans `voix.json` (valeurs par défaut) :
 "entrainement": {"epochs": 1000, "lot": 16, "validation_tous_les": 10,
                  "warmstart_vocodeur": "", "garder_checkpoint": true,
                  "duree_max_h": 11.0, "progres_min_val_mel": 0.01,
-                 "patience_sessions": 2},
+                 "patience_sessions": 2, "marge_quota_h": 0.5,
+                 "session_min_h": 2.0},
 "kaggle": {"compte": ""}
 ```
 
 `duree_max_h` : l'entraînement s'arrête proprement au bout de ce temps (une
 session GPU Kaggle est coupée à 12 h), puis exporte le modèle et garde le
-dernier checkpoint.
+dernier checkpoint. Elle est ramenée au quota GPU restant moins
+`marge_quota_h` ; sous `session_min_h`, rien n'est lancé (voir « Coûts »).
 
 `compte` vide : celui de `kaggle auth login`. Si la connexion expire (le
 jeton OAuth ne dure pas toute une nuit), `voix` le signale :
 `.venv/bin/kaggle auth login --force`. Le notebook imprime un bilan
 toutes les 5 minutes, arrête le run après 30 minutes sans activité (ni
-checkpoint, ni journal, ni CPU) et, à la fin, ne garde dans sa sortie que le
+checkpoint, ni journal, ni CPU) ou une installation de plus de 30 minutes
+par commande, écrit la sortie de l'installation dans `installation.log`
+(le journal en direct de Kaggle s'arrête à 600 lignes) et, à la fin, ne garde dans sa sortie que le
 modèle, sa config, le journal et le dernier checkpoint. `voix recuperer`
 télécharge le modèle sans le checkpoint (`--avec-checkpoint` pour l'avoir) ;
 après un échec, il ne rapatrie que les journaux (dossier `<date>-echec`).
@@ -122,13 +126,15 @@ val_mel, durée, et l'historique des sessions précédentes.
 ### Enchaîner les sessions (GitHub Actions)
 
 Le workflow `.github/workflows/entrainement-kaggle.yml` enchaîne les
-sessions sans le Mac. Toutes les 30 minutes, il lance `voix enchainer <voix>`,
-qui fait un seul passage :
+sessions sans le Mac. Deux fois par heure (à :17 et :47, hors du début
+d'heure où GitHub peut abandonner des déclenchements planifiés), il lance
+`voix enchainer <voix>`, qui fait un seul passage :
 
 | Situation sur Kaggle | Action | Code |
 |---|---|---|
 | run en file ou en cours | rien | 0 |
 | run terminé, cible non atteinte | télécharge le checkpoint, `--reprendre` | 0 |
+| run terminé, quota GPU restant < `session_min_h` (2 h) + `marge_quota_h` (0,5 h) | rien, attend le renouvellement hebdomadaire | 0 |
 | `epochs` atteint | s'arrête | 2 |
 | val_mel stable : gain du meilleur val_mel < `progres_min_val_mel` (1 %) pendant `patience_sessions` (2) sessions de suite | s'arrête | 2 |
 | run en échec, ou session sans aucune epoch gagnée | journaux rapatriés, s'arrête | 3 |
@@ -174,8 +180,13 @@ Coûts à connaître :
   par mois à 48 passages par jour. L'offre gratuite d'un dépôt privé en
   compte 2 000.
 - Le quota GPU Kaggle (~30 h par semaine) ne permet qu'environ 2 sessions de
-  11 h par semaine. Quand il est épuisé, la relance échoue (code 1) et
-  réessaie à chaque passage, sans renvoyer le checkpoint déjà en ligne.
+  11 h par semaine. Une session coupée par le quota ne rend rien (ni modèle,
+  ni checkpoint) : avant chaque lancement, `voix entrainer` et `voix
+  enchainer` lisent le quota restant (`kaggle quota`) et ramènent la durée
+  de la session à « quota restant − `marge_quota_h` ». En dessous de
+  `session_min_h`, rien n'est lancé : `voix entrainer` s'arrête avec un
+  message, `voix enchainer` attend le renouvellement (date donnée par
+  Kaggle) et relance au premier passage qui suit.
 
 ### Structure d'un projet de voix
 

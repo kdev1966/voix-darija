@@ -56,6 +56,12 @@ ENTRAINEMENT = {
     # pendant patience_sessions sessions de suite.
     "progres_min_val_mel": 0.01,
     "patience_sessions": 2,
+    # Quota GPU hebdomadaire de Kaggle (30 h) : une session coupée par le quota
+    # ne rend rien (ni modèle ni checkpoint). La durée de chaque session est
+    # donc ramenée à « quota restant - marge_quota_h », et rien n'est lancé
+    # s'il reste moins de session_min_h : on attend le renouvellement.
+    "marge_quota_h": 0.5,
+    "session_min_h": 2.0,
 }
 
 
