@@ -28,8 +28,8 @@ from dataclasses import dataclass
 from .projet import RACINE_DEPOT, ErreurProjet
 
 ACCELERATEUR = "NvidiaTeslaT4"
-CONNEXION = ("Kaggle : pas de connexion. Se connecter une fois avec\n"
-             f"  {os.path.join(RACINE_DEPOT, '.venv', 'bin', 'kaggle')} auth login\n"
+CONNEXION = ("Kaggle : pas de connexion, ou connexion expirée. Se (re)connecter avec\n"
+             f"  {os.path.join(RACINE_DEPOT, '.venv', 'bin', 'kaggle')} auth login --force\n"
              "(ou préciser le compte dans voix.json : \"kaggle\": {\"compte\": \"...\"})")
 INSTALLATION = ("CLI Kaggle introuvable. L'installer dans le dépôt :\n"
                 "  /usr/local/bin/python3.12 -m venv .venv\n"
@@ -77,6 +77,16 @@ def appeler(*args: str, verifier: bool = True) -> subprocess.CompletedProcess:
 
 
 # --- identité ---------------------------------------------------------------
+def verifier_connexion() -> None:
+    """Lève ErreurKaggle(CONNEXION) si la connexion a expiré.
+
+    Avec une connexion expirée, Kaggle répond « permission refusée » (403) sur
+    un notebook ou un dataset privé, comme s'il n'existait pas : avant de
+    conclure à l'absence, on vérifie donc qu'une requête simple passe.
+    """
+    appeler("kernels", "list", "--mine", "--page-size", "1")
+
+
 def compte_connecte() -> str:
     r = appeler("config", "view", verifier=False)
     m = re.search(r"username:\s*(\S+)", r.stdout)
@@ -171,6 +181,7 @@ def etat_dataset(dataset: str) -> dict | None:
     if r.returncode != 0:
         # Kaggle répond 403 (et non 404) pour un dataset privé qui n'existe pas.
         if re.search(r"40[34] client error|not found|forbidden|permission", r.stdout + r.stderr, re.I):
+            verifier_connexion()
             return None
         appeler("datasets", "status", dataset, "--format", "json")  # lève avec le message
     try:
@@ -210,6 +221,7 @@ def etat_notebook(notebook: str) -> tuple[str, str]:
     sortie = r.stdout + r.stderr
     if r.returncode != 0:
         if re.search(r"40[34] client error|not found|forbidden|permission .* was denied", sortie, re.I):
+            verifier_connexion()
             return "absent", ""
         appeler("kernels", "status", notebook)  # lève avec le message
     m = re.search(r'has status "([^"]+)"', sortie)

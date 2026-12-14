@@ -103,6 +103,18 @@ class TestKaggle(BaseProjet):
         with open(self.projet.chemin("kaggle", "notebook", "kernel-metadata.json")) as f:
             self.assertEqual(json.load(f)["id"], "autre/voix-darija-essai")
 
+    def test_connexion_expiree_pas_prise_pour_absence(self):
+        # Constaté le 2026-12-14 : jeton OAuth expiré → « permission refusée »
+        # sur le notebook, que l'outil prenait pour « jamais lancé ».
+        self.modifier(noyau="RUNNING", dataset={"version": 1}, expire=True)
+        for commande in (("suivre", "essai"), ("entrainer", "essai"), ("recuperer", "essai")):
+            with self.subTest(commande=commande):
+                code, sortie, erreur = self.voix(*commande)
+                self.assertEqual(code, 1)
+                self.assertIn("auth login --force", erreur)
+                self.assertNotIn("jamais lancé", sortie)
+        self.assertEqual(self.appels("kernels", "push"), [])
+
     def test_erreur_de_push(self):
         self.modifier(push_erreur="Notebook not valid")
         code, _, erreur = self.voix("entrainer", "essai")

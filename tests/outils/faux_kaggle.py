@@ -22,12 +22,21 @@ def fin(code=0):
     sys.exit(code)
 
 
+commande = args[:2]
+if etat.get("expire") and commande != ["config", "view"]:
+    # Connexion expirée : Kaggle refuse l'accès aux ressources privées
+    # comme si elles n'existaient pas, et demande l'authentification ailleurs.
+    if commande in (["kernels", "status"], ["datasets", "status"]):
+        print(f"Cannot access kernel '{args[2]}' (Permission 'kernels.get' was denied).")
+        fin(1)
+    print("Authentication required to call the Kaggle API.")
+    fin(1)
+
 if not etat.get("connecte", True):
     print("Authentication required to call the Kaggle API.")
     print("Recommended: log in with OAuth via a web-based authorization flow.\n    kaggle auth login")
     fin(1)
 
-commande = args[:2]
 if commande == ["config", "view"]:
     print(f"Configuration values from /x\n- username: {etat['compte']}\n- auth_method: oauth")
 elif commande == ["datasets", "status"]:
@@ -53,6 +62,8 @@ elif commande == ["kernels", "push"]:
         fin(0)
     etat["noyau"] = "QUEUED"
     print("Kernel version 1 successfully pushed.  Please check progress at https://k/x")
+elif commande == ["kernels", "list"]:
+    print("ref  title  author")
 elif commande == ["kernels", "logs"]:
     print("\n".join(etat.get("journal", [])))
 elif commande == ["kernels", "output"]:
