@@ -4,7 +4,9 @@
 #   - run en file ou en cours : rien ;
 #   - run terminé : lit metriques.json ; si la cible d'epochs est atteinte ou
 #     si val_mel ne progresse plus, s'arrête (code 2) ; sinon récupère le
-#     checkpoint et relance le notebook depuis lui (code 0) ;
+#     checkpoint et relance le notebook depuis lui (code 0), avec une durée
+#     qui tient dans le quota GPU restant ; si ce quota est trop bas, attend
+#     son renouvellement hebdomadaire (code 0, rien n'est lancé) ;
 #   - run en échec ou session bloquée : s'arrête (code 3).
 # Sur les codes 2 et 3, le workflow se désactive lui-même : le réactiver dans
 # l'onglet Actions (ou `gh workflow enable entrainement-kaggle.yml`).
@@ -20,7 +22,10 @@ name: Entraînement Kaggle enchaîné
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    # À :17 et :47 plutôt qu'à :00 et :30 : GitHub indique que le début de
+    # chaque heure est chargé et que des déclenchements planifiés peuvent y
+    # être abandonnés (aucun run « schedule » en 11 h avec */30, le 2026-12-14).
+    - cron: "17,47 * * * *"
   workflow_dispatch:
     inputs:
       voix:

@@ -113,6 +113,14 @@ class TestReprendre(BaseFaux):
         self.assertEqual(len(self.appels("kernels", "push")), 1)
         self.assertIn("pas de nouvel envoi", sortie)
 
+    def test_reprise_refusee_si_quota_insuffisant(self):
+        self.modele_rapatrie("20261214-0900", metriques((40, 0.70)))
+        self.modifier(quota_gpu_h=1.0)
+        code, _, erreur = self.voix("entrainer", "essai", "--reprendre")
+        self.assertEqual(code, 1)
+        self.assertIn("quota GPU Kaggle insuffisant", erreur)
+        self.assertEqual(self.appels("kernels", "push"), [])
+
     def test_sans_checkpoint(self):
         code, _, erreur = self.voix("entrainer", "essai", "--reprendre")
         self.assertEqual(code, 1)
@@ -184,6 +192,32 @@ class TestEnchainer(BaseFaux):
         # Passage suivant : le run est en file d'attente, rien ne repart.
         self.assertEqual(self.voix("enchainer", "essai")[0], 0)
         self.assertEqual(len(self.appels("kernels", "push")), 1)
+
+    def test_session_ramenee_au_quota_restant(self):
+        # Une session coupée par le quota hebdomadaire ne rend rien : elle doit
+        # finir avant (quota restant - marge, au quart d'heure inférieur).
+        self.sortie_kaggle(metriques((40, 0.70)))
+        self.modifier(quota_gpu_h=6.9)
+        code, sortie, erreur = self.voix("enchainer", "essai")
+        self.assertEqual(code, 0, erreur)
+        self.assertIn("DUREE_MAX_H = 6.25", self.notebook_envoye())
+        self.assertIn("ramenée à 6.25 h", sortie)
+
+    def test_quota_epuise_attend_sans_rien_envoyer(self):
+        self.sortie_kaggle(metriques((40, 0.70)))
+        self.modifier(quota_gpu_h=2.2)
+        code, sortie, erreur = self.voix("enchainer", "essai")
+        self.assertEqual(code, 0, erreur)
+        self.assertIn("quota GPU Kaggle insuffisant", sortie)
+        self.assertIn("2026-12-19", sortie)
+        self.assertEqual(self.appels("kernels", "push"), [])
+        self.assertIsNone(self.etat()["reprise"])
+        self.assertFalse(any(re.search("ckpt", a[-2]) for a in self.appels("kernels", "output")))
+        # Quota renouvelé : le passage suivant relance.
+        self.modifier(quota_gpu_h=30.0)
+        self.assertEqual(self.voix("enchainer", "essai")[0], 0)
+        self.assertEqual(len(self.appels("kernels", "push")), 1)
+        self.assertIn("DUREE_MAX_H = 11.0", self.notebook_envoye())
 
     def test_checkpoint_deja_envoye_pas_retelecharge(self):
         # Envoi réussi, mais lancement du notebook raté au passage précédent.
@@ -352,7 +386,7 @@ class TestWorkflow(unittest.TestCase):
             self.texte = f.read()
 
     def test_planifie_et_manuel(self):
-        self.assertRegex(self.texte, r'cron: "\*/30 \* \* \* \*"')
+        self.assertRegex(self.texte, r'cron: "17,47 \* \* \* \*"')
         self.assertIn("workflow_dispatch:", self.texte)
         self.assertIn("concurrency:", self.texte)
 

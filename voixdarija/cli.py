@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -193,6 +194,8 @@ def cmd_entrainer(a: argparse.Namespace) -> int:
         return 0
     phrases = projet.phrases()
     clips_a_jour(projet, phrases)
+    if not a.preparer:
+        reglages = reglages_selon_quota(reglages)
     resume = piper.ecrire_dataset(phrases, projet.dossier_clips, projet.dossier_dataset)
     notebook = piper.notebook_kaggle(nom_voix(projet), resume["phrases"], projet.sample_rate, reglages)
     dossier = projet.chemin("kaggle")
@@ -244,6 +247,37 @@ def dernier_checkpoint(projet: Projet) -> str:
     return os.path.join(dossier, candidats[-1], nom)
 
 
+class QuotaInsuffisant(ErreurProjet):
+    """Trop peu de quota GPU Kaggle pour une session utile : attendre le renouvellement."""
+
+
+def reglages_selon_quota(reglages: dict) -> dict:
+    """Réglages dont la durée de session tient dans le quota GPU restant.
+
+    Une session coupée par le quota hebdomadaire de Kaggle s'arrête sans
+    sortie : ni modèle, ni checkpoint, ni metriques.json. On ramène donc
+    duree_max_h à « quota restant - marge » (au quart d'heure inférieur), et
+    on refuse de lancer en dessous de session_min_h.
+    """
+    ajustes = dict(reglages)
+    quota = kaggle.quota_gpu()
+    if quota is None:
+        print(f"Quota GPU inconnu : session de {ajustes['duree_max_h']} h au plus.")
+        return ajustes
+    dispo = math.floor((quota.restant_h - float(reglages["marge_quota_h"])) * 4) / 4
+    if dispo < float(reglages["session_min_h"]):
+        raise QuotaInsuffisant(
+            f"quota GPU Kaggle insuffisant : {quota.restant_h:.1f} h restantes cette semaine "
+            f"(il faut {reglages['session_min_h']} h + {reglages['marge_quota_h']} h de marge) ; "
+            f"renouvellement le {quota.renouvellement or '?'}")
+    if dispo < float(reglages["duree_max_h"]):
+        ajustes["duree_max_h"] = dispo
+        print(f"Quota GPU : {quota.restant_h:.1f} h restantes, session ramenée à {dispo} h.")
+    else:
+        print(f"Quota GPU : {quota.restant_h:.1f} h restantes, session de {ajustes['duree_max_h']} h.")
+    return ajustes
+
+
 def reprendre(projet: Projet, cibles: kaggle.Cibles, reglages: dict, dossier_modele: str,
               ckpt: str | None, seulement_preparer: bool = False, telecharger_ckpt: bool = False) -> None:
     """Relance le notebook depuis le checkpoint du modèle rapatrié dans `dossier_modele`.
@@ -268,6 +302,8 @@ def reprendre(projet: Projet, cibles: kaggle.Cibles, reglages: dict, dossier_mod
         session = f"{os.path.getsize(ckpt)}-{int(os.path.getmtime(ckpt))}"
     else:
         raise ErreurProjet(f"session inconnue : pas de metriques.json dans {dossier_modele}")
+    if not seulement_preparer:
+        reglages = reglages_selon_quota(reglages)
     notebook = piper.notebook_kaggle(nom_voix(projet), int(phrases), projet.sample_rate,
                                      reglages, reprendre=True)
     dossier = projet.chemin("kaggle")
@@ -356,7 +392,10 @@ def cmd_enchainer(a: argparse.Namespace) -> int:
     if decision.suite == enchainement.BLOQUE:
         print("Enchaînement arrêté : à examiner avant de relancer.")
         return ENCHAINER_ECHEC
-    reprendre(projet, cibles, reglages, destination, None, telecharger_ckpt=True)
+    try:
+        reprendre(projet, cibles, reglages, destination, None, telecharger_ckpt=True)
+    except QuotaInsuffisant as e:
+        print(f"{e}. Nouvel essai au prochain passage.")
     return ENCHAINER_ATTENTE
 
 

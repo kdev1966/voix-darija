@@ -4,7 +4,8 @@ Clés de l'état : connecte, compte, dataset (None ou {"version": n}), noyau
 (statut Kaggle ou None), echec, journal (liste de lignes), push_erreur,
 creation_erreur (refus de datasets create / version, code 0 comme Kaggle),
 sorties (noms de fichiers produits par le run), contenus (nom -> texte de ces
-fichiers, « x » par défaut), appels (journal des appels).
+fichiers, « x » par défaut), appels (journal des appels), quota_gpu_h
+(heures GPU restantes cette semaine, 30 par défaut).
 Dataset de reprise (id en « -reprise ») : clé reprise (None ou {"version": n,
 "fichiers": [...], "session": ...}). Chaque push note ses dataset_sources dans
 push_sources.
@@ -106,6 +107,11 @@ elif commande == ["kernels", "push"]:
         etat.setdefault("push_sources", []).append(json.load(f)["dataset_sources"])
     etat["noyau"] = "QUEUED"
     print("Kernel version 1 successfully pushed.  Please check progress at https://k/x")
+elif args[:1] == ["quota"]:
+    restant = etat.get("quota_gpu_h", 30.0)
+    print(json.dumps([{"resource": "GPU", "used": f"{30 - restant:.2f}h",
+                       "remaining": f"{restant:.2f}h", "total": "30.00h",
+                       "refreshAt": "2026-12-19T00:00:00+00:00"}]))
 elif commande == ["kernels", "list"]:
     print("ref  title  author")
 elif commande == ["kernels", "logs"]:
