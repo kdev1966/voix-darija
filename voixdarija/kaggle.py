@@ -9,7 +9,8 @@ Python 3.10+, l'outil voix reste en Python 3.9 sans dépendance) :
 
 Sur Kaggle, pour une voix <nom> du compte <compte> :
 - dataset privé  <compte>/voix-darija-<nom>-donnees : metadata.csv,
-  phoneme_id_map.json et les WAV à plat ;
+  phoneme_id_map.json et le sous-dossier wav/, envoyé en une seule archive
+  (-r zip) : 1 500 WAV envoyés un à un, Kaggle n'a jamais créé le dataset ;
 - notebook privé <compte>/voix-darija-<nom> : GPU T4, Internet activé ;
 - dataset privé  <compte>/voix-darija-<nom>-reprise (reprise seulement) :
   <voix>-last.ckpt de la session précédente, metriques.json (historique des
@@ -75,7 +76,11 @@ def appeler(*args: str, verifier: bool = True) -> subprocess.CompletedProcess:
     sortie = r.stdout + r.stderr
     if non_connecte(sortie):
         raise ErreurKaggle(CONNEXION)
-    if verifier and (r.returncode != 0 or "push error" in sortie.lower()):
+    # Certaines erreurs (« Dataset creation error: … », « Kernel push error: … »)
+    # sortent avec le code 0 : sans ce test, l'outil attendait 30 min un
+    # dataset que Kaggle avait refusé.
+    erreur_affichee = re.search(r"(push|creation) error", sortie, re.I)
+    if verifier and (r.returncode != 0 or erreur_affichee):
         fin = "\n  ".join(sortie.strip().splitlines()[-8:])
         raise ErreurKaggle(f"kaggle {' '.join(args[:2])} a échoué :\n  {fin}")
     return r
@@ -151,14 +156,15 @@ def dossier_neuf(chemin: str) -> str:
 
 
 def preparer(dossier: str, dataset_local: str, cibles: Cibles, notebook: dict) -> tuple[str, str]:
-    """Écrit dossier/donnees (dataset, à plat) et dossier/notebook ; rend leurs chemins."""
+    """Écrit dossier/donnees (métadonnées + wav/) et dossier/notebook ; rend leurs chemins."""
     donnees = dossier_neuf(os.path.join(dossier, "donnees"))
     for nom in ("metadata.csv", "phoneme_id_map.json"):
         lier(os.path.join(dataset_local, nom), os.path.join(donnees, nom))
     wav = os.path.join(dataset_local, "wav")
+    os.makedirs(os.path.join(donnees, "wav"))
     for nom in sorted(os.listdir(wav)):
         if nom.endswith(".wav"):
-            lier(os.path.join(wav, nom), os.path.join(donnees, nom))
+            lier(os.path.join(wav, nom), os.path.join(donnees, "wav", nom))
     ecrire_json(os.path.join(donnees, "dataset-metadata.json"), {
         "title": cibles.slug_dataset,
         "id": cibles.dataset,
@@ -235,10 +241,10 @@ def envoyer_donnees(donnees: str, dataset: str, message: str,
     """Crée ou versionne le dataset (privé), attend qu'il soit prêt ; rend sa version."""
     avant = etat_dataset(dataset)
     if avant is None:
-        appeler("datasets", "create", "-p", donnees, "-q", "-t", "-r", "skip")
+        appeler("datasets", "create", "-p", donnees, "-q", "-t", "-r", "zip")
         version_avant = 0
     else:
-        appeler("datasets", "version", "-p", donnees, "-m", message, "-q", "-t", "-r", "skip")
+        appeler("datasets", "version", "-p", donnees, "-m", message, "-q", "-t", "-r", "zip")
         version_avant = int(avant.get("current_version_number") or 0)
     limite = time.time() + attente_max_s
     while True:
