@@ -308,6 +308,34 @@ class TestNotebookReprise(unittest.TestCase):
         (ligne,) = [l for l in export.splitlines() if l.startswith("GARDER = {")]
         self.assertIn('"metriques.json"', ligne)
 
+    def test_installation_hors_du_journal_et_bornee(self):
+        """Le flux en direct de Kaggle s'arrête à 600 lignes : la sortie de
+        l'installation va dans un fichier, et une commande bloquée échoue."""
+        import contextlib, io, subprocess, sys, tempfile, time
+        from voixdarija.architectures import piper
+        from voixdarija.projet import ENTRAINEMENT
+        nb = piper.notebook_kaggle("darija-x", 42, 22050, ENTRAINEMENT)
+        installation = next("".join(c["source"]) for c in nb["cells"]
+                            if "Installer Piper" in "".join(c["source"]))
+        definitions = installation.split('PIPER = "')[0]
+        with tempfile.TemporaryDirectory() as d:
+            espace = {"os": os, "subprocess": subprocess, "sys": sys, "time": time}
+            exec(definitions, espace)
+            espace["INSTALL_LOG"] = os.path.join(d, "installation.log")
+            bavard = [sys.executable, "-c", "for i in range(3000): print('warning', i)"]
+            affiche = io.StringIO()
+            with contextlib.redirect_stdout(affiche):
+                espace["run"](bavard)
+            self.assertLess(len(affiche.getvalue().splitlines()), 5)
+            with open(espace["INSTALL_LOG"], encoding="utf-8") as f:
+                self.assertIn("warning 2999", f.read())
+            with contextlib.redirect_stdout(io.StringIO()) as sortie:
+                with self.assertRaisesRegex(RuntimeError, "bloquée"):
+                    espace["run"]([sys.executable, "-c", "import time; time.sleep(5)"], timeout=1)
+                with self.assertRaisesRegex(RuntimeError, "code 3"):
+                    espace["run"]([sys.executable, "-c", "print('erreur finale'); raise SystemExit(3)"])
+            self.assertIn("erreur finale", sortie.getvalue())
+
     def test_motif_val_mel_des_checkpoints(self):
         from voixdarija.architectures import piper
         from voixdarija.projet import ENTRAINEMENT
