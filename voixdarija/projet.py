@@ -50,6 +50,7 @@ ENTRAINEMENT = {
     "validation_tous_les": 10,     # epochs entre deux validations (et checkpoints)
     "warmstart_vocodeur": "",      # checkpoint Piper pour démarrer le vocodeur
     "garder_checkpoint": True,     # garder last.ckpt dans la sortie Kaggle
+    "duree_max_h": 11.0,           # arrêt propre avant la limite de 12 h d'une session
 }
 
 

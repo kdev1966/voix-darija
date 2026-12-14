@@ -73,9 +73,14 @@ Réglages dans `voix.json` (valeurs par défaut) :
 
 ```json
 "entrainement": {"epochs": 1000, "lot": 16, "validation_tous_les": 10,
-                 "warmstart_vocodeur": "", "garder_checkpoint": true},
+                 "warmstart_vocodeur": "", "garder_checkpoint": true,
+                 "duree_max_h": 11.0},
 "kaggle": {"compte": ""}
 ```
+
+`duree_max_h` : l'entraînement s'arrête proprement au bout de ce temps (une
+session GPU Kaggle est coupée à 12 h), puis exporte le modèle et garde le
+dernier checkpoint.
 
 `compte` vide : celui de `kaggle auth login`. Si la connexion expire (le
 jeton OAuth ne dure pas toute une nuit), `voix` le signale :

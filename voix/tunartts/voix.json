@@ -7,7 +7,11 @@
   "script": "script.tsv",
   "sessions": [],
   "decoupage": {},
-  "entrainement": {},
+  "entrainement": {
+    "epochs": 2000,
+    "validation_tous_les": 2,
+    "duree_max_h": 11.0
+  },
   "kaggle": {
     "compte": ""
   },

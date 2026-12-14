@@ -96,6 +96,7 @@ def notebook_kaggle(nom_voix: str, phrases: int, sample_rate: int, entrainement:
         "VALIDATION_EVERY": int(entrainement["validation_tous_les"]),
         "VOCODER_WARMSTART_CKPT": str(entrainement["warmstart_vocodeur"]),
         "KEEP_CHECKPOINT": bool(entrainement["garder_checkpoint"]),
+        "DUREE_MAX_H": float(entrainement["duree_max_h"]),
     }
     with open(NOTEBOOK_KAGGLE, encoding="utf-8") as f:
         notebook = json.load(f)
