@@ -51,6 +51,11 @@ ENTRAINEMENT = {
     "warmstart_vocodeur": "",      # checkpoint Piper pour démarrer le vocodeur
     "garder_checkpoint": True,     # garder last.ckpt dans la sortie Kaggle
     "duree_max_h": 11.0,           # arrêt propre avant la limite de 12 h d'une session
+    # Enchaînement des sessions (voix enchainer) : arrêt quand le meilleur
+    # val_mel a gagné moins de progres_min_val_mel (relatif, 0.01 = 1 %)
+    # pendant patience_sessions sessions de suite.
+    "progres_min_val_mel": 0.01,
+    "patience_sessions": 2,
 }
 
 

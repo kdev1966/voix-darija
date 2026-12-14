@@ -10,8 +10,12 @@ Python 3.10+, l'outil voix reste en Python 3.9 sans dépendance) :
 Sur Kaggle, pour une voix <nom> du compte <compte> :
 - dataset privé  <compte>/voix-darija-<nom>-donnees : metadata.csv,
   phoneme_id_map.json et les WAV à plat ;
-- notebook privé <compte>/voix-darija-<nom> : GPU T4, Internet activé.
-Chaque `voix entrainer` crée une nouvelle version de l'un et de l'autre.
+- notebook privé <compte>/voix-darija-<nom> : GPU T4, Internet activé ;
+- dataset privé  <compte>/voix-darija-<nom>-reprise (reprise seulement) :
+  <voix>-last.ckpt de la session précédente, metriques.json (historique des
+  sessions) et session.json (marqueur : quelle session il contient).
+Chaque `voix entrainer` crée une nouvelle version du dataset et du notebook ;
+`voix entrainer --reprendre` ne renvoie que le dataset de reprise.
 """
 from __future__ import annotations
 
@@ -23,6 +27,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import zipfile
 from dataclasses import dataclass
 
 from .projet import RACINE_DEPOT, ErreurProjet
@@ -109,6 +114,14 @@ class Cibles:
         return f"voix-darija-{self.nom}".lower()
 
     @property
+    def slug_reprise(self) -> str:
+        return f"voix-darija-{self.nom}-reprise".lower()
+
+    @property
+    def reprise(self) -> str:
+        return f"{self.compte}/{self.slug_reprise}"
+
+    @property
     def dataset(self) -> str:
         return f"{self.compte}/{self.slug_dataset}"
 
@@ -130,14 +143,16 @@ def lier(source: str, destination: str) -> None:
         shutil.copy2(source, destination)
 
 
+def dossier_neuf(chemin: str) -> str:
+    if os.path.isdir(chemin):
+        shutil.rmtree(chemin)
+    os.makedirs(chemin)
+    return chemin
+
+
 def preparer(dossier: str, dataset_local: str, cibles: Cibles, notebook: dict) -> tuple[str, str]:
     """Écrit dossier/donnees (dataset, à plat) et dossier/notebook ; rend leurs chemins."""
-    donnees = os.path.join(dossier, "donnees")
-    code = os.path.join(dossier, "notebook")
-    for d in (donnees, code):
-        if os.path.isdir(d):
-            shutil.rmtree(d)
-        os.makedirs(d)
+    donnees = dossier_neuf(os.path.join(dossier, "donnees"))
     for nom in ("metadata.csv", "phoneme_id_map.json"):
         lier(os.path.join(dataset_local, nom), os.path.join(donnees, nom))
     wav = os.path.join(dataset_local, "wav")
@@ -149,6 +164,15 @@ def preparer(dossier: str, dataset_local: str, cibles: Cibles, notebook: dict) -
         "id": cibles.dataset,
         "licenses": [{"name": "unknown"}],
     })
+    return donnees, preparer_notebook(dossier, cibles, notebook)
+
+
+def preparer_notebook(dossier: str, cibles: Cibles, notebook: dict, reprise: bool = False) -> str:
+    """Écrit dossier/notebook (notebook et kernel-metadata.json) ; rend son chemin.
+
+    En reprise, le dataset de reprise s'ajoute au dataset audio en entrée.
+    """
+    code = dossier_neuf(os.path.join(dossier, "notebook"))
     fichier = f"{cibles.slug_notebook}.ipynb"
     ecrire_json(os.path.join(code, fichier), notebook)
     ecrire_json(os.path.join(code, "kernel-metadata.json"), {
@@ -160,12 +184,28 @@ def preparer(dossier: str, dataset_local: str, cibles: Cibles, notebook: dict) -
         "is_private": True,
         "enable_gpu": True,
         "enable_internet": True,
-        "dataset_sources": [cibles.dataset],
+        "dataset_sources": [cibles.dataset] + ([cibles.reprise] if reprise else []),
         "competition_sources": [],
         "kernel_sources": [],
         "model_sources": [],
     })
-    return donnees, code
+    return code
+
+
+def preparer_reprise(dossier: str, cibles: Cibles, ckpt: str, nom_ckpt: str,
+                     metriques: str | None, session: str) -> str:
+    """Écrit dossier/reprise (checkpoint, historique, marqueur) ; rend son chemin."""
+    reprise = dossier_neuf(os.path.join(dossier, "reprise"))
+    lier(ckpt, os.path.join(reprise, nom_ckpt))
+    if metriques:
+        shutil.copy2(metriques, os.path.join(reprise, "metriques.json"))
+    ecrire_json(os.path.join(reprise, "session.json"), {"session": session})
+    ecrire_json(os.path.join(reprise, "dataset-metadata.json"), {
+        "title": cibles.slug_reprise,
+        "id": cibles.reprise,
+        "licenses": [{"name": "unknown"}],
+    })
+    return reprise
 
 
 def ecrire_json(chemin: str, contenu) -> None:
@@ -212,6 +252,34 @@ def envoyer_donnees(donnees: str, dataset: str, message: str,
             raise ErreurKaggle(f"dataset {dataset} toujours pas prêt après "
                                f"{attente_max_s / 60:.0f} min : relancer plus tard")
         time.sleep(pause_s)
+
+
+def session_reprise(dataset: str) -> str | None:
+    """Session que contient déjà le dataset de reprise (session.json), ou None.
+
+    Permet de ne pas renvoyer ~800 Mo si le checkpoint est déjà en ligne
+    (par exemple quand le lancement du notebook a échoué juste après l'envoi).
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        r = appeler("datasets", "download", dataset, "-f", "session.json", "-p", tmp, "-o", "-q",
+                    verifier=False)
+        if r.returncode != 0:
+            if re.search(r"40[34] client error|not found|forbidden|permission", r.stdout + r.stderr, re.I):
+                verifier_connexion()
+                return None
+            appeler("datasets", "download", dataset, "-f", "session.json", "-p", tmp, "-o", "-q")
+        for nom in os.listdir(tmp):   # Kaggle emballe parfois le fichier dans un zip
+            if nom.endswith(".zip"):
+                with zipfile.ZipFile(os.path.join(tmp, nom)) as z:
+                    z.extractall(tmp)
+        chemin = os.path.join(tmp, "session.json")
+        if not os.path.exists(chemin):
+            return None
+        try:
+            with open(chemin, encoding="utf-8") as f:
+                return json.load(f).get("session")
+        except ValueError:
+            return None
 
 
 # --- notebook ---------------------------------------------------------------

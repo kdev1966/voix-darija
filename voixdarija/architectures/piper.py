@@ -82,10 +82,12 @@ def ecrire_dataset(phrases: list[PhraseScript], dossier_clips: str, sortie: str)
 NOTEBOOK_KAGGLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "piper_kaggle.ipynb")
 
 
-def notebook_kaggle(nom_voix: str, phrases: int, sample_rate: int, entrainement: dict) -> dict:
+def notebook_kaggle(nom_voix: str, phrases: int, sample_rate: int, entrainement: dict,
+                    reprendre: bool = False) -> dict:
     """Notebook d'entraînement : le modèle piper_kaggle.ipynb, réglages remplis.
 
     `entrainement` : réglages de voix.json (voir projet.ENTRAINEMENT).
+    `reprendre` : repartir du checkpoint du dataset de reprise (--ckpt_path).
     """
     valeurs = {
         "VOICE_NAME": nom_voix,
@@ -97,6 +99,7 @@ def notebook_kaggle(nom_voix: str, phrases: int, sample_rate: int, entrainement:
         "VOCODER_WARMSTART_CKPT": str(entrainement["warmstart_vocodeur"]),
         "KEEP_CHECKPOINT": bool(entrainement["garder_checkpoint"]),
         "DUREE_MAX_H": float(entrainement["duree_max_h"]),
+        "REPRENDRE": bool(reprendre),
     }
     with open(NOTEBOOK_KAGGLE, encoding="utf-8") as f:
         notebook = json.load(f)

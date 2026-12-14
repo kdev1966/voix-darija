@@ -22,6 +22,8 @@ bin/voix dataset  othman     # dataset de l'architecture du projet (Piper)
 bin/voix entrainer othman    # envoie le dataset et lance l'entraînement sur Kaggle
 bin/voix suivre   othman     # état du run et derniers bilans (--attendre, --journal N)
 bin/voix recuperer othman    # rapatrie le modèle ONNX dans voix/othman/modeles/<date>/
+bin/voix entrainer othman --reprendre   # repart du dernier checkpoint rapatrié
+bin/voix enchainer othman    # un passage : suivre, récupérer, reprendre ou s'arrêter
 bin/voix tester   othman     # fait parler le modèle, en local (WAV dans <modèle>/essais/)
 bin/voix tester   othman "aslema, chnoua a7welek?" --ecouter
 bin/voix importer tunartts --format tunartts --source sources/tunartts
@@ -74,7 +76,8 @@ Réglages dans `voix.json` (valeurs par défaut) :
 ```json
 "entrainement": {"epochs": 1000, "lot": 16, "validation_tous_les": 10,
                  "warmstart_vocodeur": "", "garder_checkpoint": true,
-                 "duree_max_h": 11.0},
+                 "duree_max_h": 11.0, "progres_min_val_mel": 0.01,
+                 "patience_sessions": 2},
 "kaggle": {"compte": ""}
 ```
 
@@ -91,6 +94,91 @@ modèle, sa config, le journal et le dernier checkpoint. `voix recuperer`
 télécharge le modèle sans le checkpoint (`--avec-checkpoint` pour l'avoir) ;
 après un échec, il ne rapatrie que les journaux (dossier `<date>-echec`).
 
+### Reprendre un entraînement (sessions de 12 h)
+
+Une session Kaggle ne dépasse pas 12 h ; au-delà, on reprend :
+
+```
+bin/voix recuperer tunartts --avec-checkpoint   # modèle + <voix>-last.ckpt (~800 Mo)
+bin/voix entrainer tunartts --reprendre         # repart du checkpoint le plus récent
+```
+
+`--reprendre` prend le `darija-<nom>-last.ckpt` le plus récent de
+`voix/<nom>/modeles/` (`--checkpoint CHEMIN` pour en choisir un) et l'envoie,
+avec l'historique `metriques.json`, dans un second dataset **privé**
+`<compte>/voix-darija-<nom>-reprise`. Le dataset audio, déjà sur Kaggle,
+n'est pas renvoyé : la reprise n'a besoin ni de l'audio ni du script. Le
+notebook reçoit les deux datasets et passe `--ckpt_path` à Piper : epoch,
+optimiseurs et taux d'apprentissage repartent d'où ils étaient, et `epochs`
+reste la cible **totale**. Avant de reprendre, le notebook retire du
+checkpoint l'état du chronomètre de Lightning (`--trainer.max_time`), sans
+quoi la session reprise s'arrêterait aussitôt, son temps étant déjà écoulé.
+Un checkpoint déjà envoyé (marqueur `session.json`) n'est pas renvoyé.
+
+À la fin de chaque session, le notebook écrit `metriques.json` (gardé dans
+la sortie, rapatrié par `voix recuperer`) : epochs faites au total, meilleur
+val_mel, durée, et l'historique des sessions précédentes.
+
+### Enchaîner les sessions (GitHub Actions)
+
+Le workflow `.github/workflows/entrainement-kaggle.yml` enchaîne les
+sessions sans le Mac. Toutes les 30 minutes, il lance `voix enchainer <voix>`,
+qui fait un seul passage :
+
+| Situation sur Kaggle | Action | Code |
+|---|---|---|
+| run en file ou en cours | rien | 0 |
+| run terminé, cible non atteinte | télécharge le checkpoint, `--reprendre` | 0 |
+| `epochs` atteint | s'arrête | 2 |
+| val_mel stable : gain du meilleur val_mel < `progres_min_val_mel` (1 %) pendant `patience_sessions` (2) sessions de suite | s'arrête | 2 |
+| run en échec, ou session sans aucune epoch gagnée | journaux rapatriés, s'arrête | 3 |
+| erreur de l'outil (connexion, quota, réseau) | rien, nouvel essai au passage suivant | 1 |
+
+Sur les codes 2 et 3, le workflow se désactive lui-même. Le code 3 marque
+le run en échec : GitHub envoie alors un courriel. Le résumé de chaque
+passage s'affiche sur la page du run. `metriques.json`, les journaux et
+`lancement.json` y sont gardés 30 jours comme artefact. Ni l'audio, ni les
+modèles, ni le checkpoint ne sont commités ni gardés : le checkpoint ne fait
+que transiter par le runner. `patience_sessions: 0` désactive l'arrêt sur
+val_mel.
+
+Mise en place, une fois :
+
+1. **Fusionner dans `main`** : GitHub ne déclenche les workflows planifiés
+   que sur la branche par défaut.
+2. **Compte Kaggle dans `voix.json`** : `"kaggle": {"compte": "<compte>"}`
+   dans `voix/<voix>/voix.json`, à commiter. Ce nom n'est pas un secret.
+3. **Secret `KAGGLE_API_TOKEN`**, à créer soi-même. Sur kaggle.com, dans
+   Settings, section API, créer un jeton d'API. Puis, sur GitHub, aller dans
+   Settings → Secrets and variables → Actions → New repository secret, avec
+   le nom `KAGGLE_API_TOKEN` et le jeton pour valeur. Avec `gh`, la commande
+   `gh secret set KAGGLE_API_TOKEN` demande la valeur sans l'écrire dans
+   l'historique du terminal. Le jeton ne va jamais dans le dépôt ni dans
+   `voix.json`.
+4. **Variable `VOIX_ENCHAINEE`** : le nom du projet, par exemple
+   `gh variable set VOIX_ENCHAINEE --body tunartts`. Sans elle, le workflow
+   ne fait rien.
+5. **Première session depuis le Mac**, qui seul a l'audio :
+   `bin/voix entrainer tunartts`. Le Mac peut ensuite être éteint.
+6. Facultatif : vérifier tout de suite avec Actions → « Entraînement Kaggle
+   enchaîné » → Run workflow.
+
+À la fin, rapatrier le modèle depuis le Mac avec `bin/voix recuperer <voix>`.
+Seule la sortie de la dernière session reste sur Kaggle : les modèles ONNX
+intermédiaires ne sont pas gardés. Pour relancer après un arrêt, réactiver le
+workflow avec `gh workflow enable entrainement-kaggle.yml`.
+
+Coûts à connaître :
+
+- GitHub facture chaque passage au moins 1 minute, soit environ 1 440 min
+  par mois à 48 passages par jour. L'offre gratuite d'un dépôt privé en
+  compte 2 000.
+- Le quota GPU Kaggle (~30 h par semaine) ne permet qu'environ 2 sessions de
+  11 h par semaine. Quand il est épuisé, la relance échoue (code 1) et
+  réessaie à chaque passage, sans renvoyer le checkpoint déjà en ligne.
+
+### Structure d'un projet de voix
+
 Chaque voix est un dossier de `voix/` :
 
 ```
@@ -102,7 +190,8 @@ voix/othman/
   clips/                      wav/, decoupage.json, rapport (hors git)
   dataset/piper/              wav/, metadata.csv, carte     (hors git)
   ecoute.html                                               (hors git)
-  kaggle/                     envoi préparé par voix entrainer (hors git)
+  kaggle/                     envoi préparé par voix entrainer (hors git) :
+                              donnees/, notebook/, reprise/, lancement.json
   modeles/<date>/             modèles rapatriés                (hors git)
 ```
 
@@ -149,6 +238,7 @@ voixdarija/                 bibliothèque standard + ffmpeg
   clips.py                    découpage des sessions, decoupage.json, rapport
   ecoute.py                   page d'écoute
   kaggle.py                   dataset et notebook Kaggle par le CLI officiel
+  enchainement.py             relancer ou s'arrêter après une session (metriques.json)
   synthese.py                 inférence ONNX Runtime d'un modèle Piper
   phonemes/tunisien.py        arabizi -> phonèmes, darija tunisienne
   phonemes/tunisien_arabe.py  arabe vocalisé -> phonèmes, darija tunisienne
@@ -160,6 +250,7 @@ tests/                      tests unitaires et de non-régression
   reference/                  dataset de référence (phase A, 2026-12-13)
   outils/faux_kaggle.py       faux CLI Kaggle pour les tests
 kaggle/                     mode d'emploi manuel de la phase A (historique)
+.github/workflows/entrainement-kaggle.yml   enchaînement planifié des sessions
 ```
 
 Les enregistrements, les WAV et les modèles ne sont jamais versionnés

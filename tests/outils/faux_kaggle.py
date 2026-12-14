@@ -2,7 +2,11 @@
 
 Clés de l'état : connecte, compte, dataset (None ou {"version": n}), noyau
 (statut Kaggle ou None), echec, journal (liste de lignes), push_erreur,
-sorties (noms de fichiers produits par le run), appels (journal des appels).
+sorties (noms de fichiers produits par le run), contenus (nom -> texte de ces
+fichiers, « x » par défaut), appels (journal des appels).
+Dataset de reprise (id en « -reprise ») : clé reprise (None ou {"version": n,
+"fichiers": [...], "session": ...}). Chaque push note ses dataset_sources dans
+push_sources.
 """
 import json
 import os
@@ -23,6 +27,23 @@ def fin(code=0):
 
 
 commande = args[:2]
+
+
+def cle_dataset(ident):
+    return "reprise" if ident.endswith("-reprise") else "dataset"
+
+
+def dataset_envoye():
+    """Clé et contenu du dossier envoyé par datasets create / version (-p)."""
+    dossier = args[args.index("-p") + 1]
+    with open(os.path.join(dossier, "dataset-metadata.json"), encoding="utf-8") as f:
+        cle = cle_dataset(json.load(f)["id"])
+    contenu = {"fichiers": sorted(os.listdir(dossier))}
+    if os.path.exists(os.path.join(dossier, "session.json")):
+        with open(os.path.join(dossier, "session.json"), encoding="utf-8") as f:
+            contenu["session"] = json.load(f)["session"]
+    return cle, contenu
+
 if etat.get("expire") and commande != ["config", "view"]:
     # Connexion expirée : Kaggle refuse l'accès aux ressources privées
     # comme si elles n'existaient pas, et demande l'authentification ailleurs.
@@ -40,15 +61,31 @@ if not etat.get("connecte", True):
 if commande == ["config", "view"]:
     print(f"Configuration values from /x\n- username: {etat['compte']}\n- auth_method: oauth")
 elif commande == ["datasets", "status"]:
-    if etat.get("dataset") is None:
+    cle = cle_dataset(args[2])
+    if etat.get(cle) is None:
         # Comme Kaggle : 403 pour un dataset privé absent.
         print("403 Client Error: Forbidden for url: https://api.kaggle.com/v1/x", file=sys.stderr)
         fin(1)
-    print(json.dumps({"status": "ready", "current_version_number": etat["dataset"]["version"]}))
+    print(json.dumps({"status": "ready", "current_version_number": etat[cle]["version"]}))
 elif commande == ["datasets", "create"]:
-    etat["dataset"] = {"version": 1}
+    cle, contenu = dataset_envoye()
+    etat[cle] = {"version": 1, **contenu}
 elif commande == ["datasets", "version"]:
-    etat["dataset"]["version"] += 1
+    cle, contenu = dataset_envoye()
+    etat[cle] = {**etat[cle], "version": etat[cle]["version"] + 1, **contenu}
+    if "session" not in contenu:
+        etat[cle].pop("session", None)
+elif commande == ["datasets", "download"]:
+    present = etat.get(cle_dataset(args[2]))
+    if present is None:
+        print("403 Client Error: Forbidden for url: https://api.kaggle.com/v1/x", file=sys.stderr)
+        fin(1)
+    fichier = args[args.index("-f") + 1]
+    if fichier != "session.json" or "session" not in present:
+        print("404 Client Error: Not Found", file=sys.stderr)
+        fin(1)
+    with open(os.path.join(args[args.index("-p") + 1], fichier), "w", encoding="utf-8") as f:
+        json.dump({"session": present["session"]}, f)
 elif commande == ["kernels", "status"]:
     if etat.get("noyau") is None:
         print("404 Client Error: Not Found", file=sys.stderr)
@@ -60,6 +97,8 @@ elif commande == ["kernels", "push"]:
     if etat.get("push_erreur"):
         print("Kernel push error: " + etat["push_erreur"])
         fin(0)
+    with open(os.path.join(args[args.index("-p") + 1], "kernel-metadata.json"), encoding="utf-8") as f:
+        etat.setdefault("push_sources", []).append(json.load(f)["dataset_sources"])
     etat["noyau"] = "QUEUED"
     print("Kernel version 1 successfully pushed.  Please check progress at https://k/x")
 elif commande == ["kernels", "list"]:
@@ -71,8 +110,8 @@ elif commande == ["kernels", "output"]:
     motif = re.compile(args[args.index("--file-pattern") + 1])
     for nom in etat.get("sorties", []):
         if motif.match(nom):
-            with open(os.path.join(dest, nom), "w") as f:
-                f.write("x")
+            with open(os.path.join(dest, nom), "w", encoding="utf-8") as f:
+                f.write(etat.get("contenus", {}).get(nom, "x"))
 else:
     print(f"commande inconnue du faux kaggle : {args}", file=sys.stderr)
     fin(2)
