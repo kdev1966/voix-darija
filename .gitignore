@@ -29,3 +29,8 @@ voix/*/dataset/
 voix/*/modeles/
 voix/*/ecoute.html
 voix/*/kaggle/
+voix/*/source/
+sources/
+
+# Corpus importés : script régénéré par voix importer (texte du corpus, sous sa licence)
+voix/tunartts/script.tsv

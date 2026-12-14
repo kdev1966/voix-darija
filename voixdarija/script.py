@@ -12,6 +12,11 @@ class PhraseScript:
     phonemes: str    # phonèmes séparés par des espaces, « | » entre les mots
     texte_arabe: str = ""
 
+    @property
+    def texte(self) -> str:
+        """Texte lu, dans l'écriture du projet (arabizi s'il existe, sinon arabe)."""
+        return self.arabizi or self.texte_arabe
+
 
 def lire_script(chemin_tsv: str) -> list[PhraseScript]:
     """Lit un TSV avec les colonnes id, texte_arabe, arabizi, phonemes."""

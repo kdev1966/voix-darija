@@ -28,6 +28,11 @@ code{font-size:.85rem}
 """
 
 
+def nombre(valeur) -> str:
+    """Valeur à deux décimales ; « — » si absente (clips importés, non découpés)."""
+    return "—" if valeur is None else f"{valeur:.2f}"
+
+
 def page_ecoute(nom: str, phrases: list[PhraseScript], decoupage: dict,
                 dossier_page: str, dossier_clips: str) -> str:
     textes = {p.id: p for p in phrases}
@@ -44,8 +49,8 @@ def page_ecoute(nom: str, phrases: list[PhraseScript], decoupage: dict,
             f'<td><audio controls preload="none" src="{html.escape(src)}"></audio></td>'
             f'<td class="ar">{html.escape(phrase.texte_arabe if phrase else "")}</td>'
             f'<td>{html.escape(phrase.arabizi if phrase else "")}</td>'
-            f'<td class="num">{p["ratio"]:.2f}</td>'
-            f'<td class="num">{p["marge_avant_s"]:.2f} / {p["marge_apres_s"]:.2f} s</td>'
+            f'<td class="num">{nombre(p.get("ratio"))}</td>'
+            f'<td class="num">{nombre(p.get("marge_avant_s"))} / {nombre(p.get("marge_apres_s"))} s</td>'
             "</tr>")
     return f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">

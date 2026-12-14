@@ -9,6 +9,7 @@
     voix suivre   <nom>                       état du run Kaggle et derniers bilans
     voix recuperer <nom>                      rapatrier le modèle dans voix/<nom>/modeles/
     voix tester   <nom> ["texte arabizi" ...] faire parler le modèle, en local (ONNX Runtime)
+    voix importer <nom> --format F --source D importer un corpus déjà découpé (ex. TunArTTS)
 """
 from __future__ import annotations
 
@@ -52,9 +53,16 @@ def cmd_nouveau(a: argparse.Namespace) -> int:
     return 0
 
 
+def refuser_si_importe(projet: Projet) -> None:
+    if projet.config.get("source"):
+        raise ErreurProjet(f"{projet.nom} est un corpus importé ({projet.config['source'].get('nom')}) : "
+                           f"ses clips sont déjà découpés, passer à voix ecouter / dataset {projet.nom}")
+
+
 def cmd_verifier(a: argparse.Namespace) -> int:
     exiger_ffmpeg()
     projet = Projet.charger(a.nom)
+    refuser_si_importe(projet)
     phrases = projet.phrases()
     sessions = projet.sessions(phrases)
     print(f"Script : {len(phrases)} phrases, phonèmes calculés sans erreur "
@@ -84,6 +92,7 @@ def cmd_verifier(a: argparse.Namespace) -> int:
 def cmd_decouper(a: argparse.Namespace) -> int:
     exiger_ffmpeg()
     projet = Projet.charger(a.nom)
+    refuser_si_importe(projet)
     phrases = projet.phrases()
     sessions = [(s.fichier, s.debut, s.fin) for s in projet.sessions(phrases)]
     absents = [f for f, _, _ in sessions if not os.path.exists(f)]
@@ -276,6 +285,19 @@ def cmd_recuperer(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_importer(a: argparse.Namespace) -> int:
+    from .importation import importer
+    exiger_ffmpeg()
+    print(f"Import de {a.source} ({a.format})… conversion des WAV en mono 16 bits.", flush=True)
+    projet, resume = importer(a.nom, a.format, a.source, a.locuteur)
+    source = projet.config["source"]
+    print(f"Projet {projet.dossier} : {resume['phrases']} phrases, "
+          f"{resume['duree_s'] / 3600:.2f} h d'audio, écriture {projet.config['ecriture']}.")
+    print(f"Licence : {source['licence']}")
+    print(f"Ensuite : voix ecouter {projet.nom}, voix dataset {projet.nom}, voix entrainer {projet.nom}")
+    return 0
+
+
 def python_inference() -> str | None:
     """Python de .venv si l'interpréteur courant n'a pas onnxruntime."""
     try:
@@ -304,7 +326,7 @@ def cmd_tester(a: argparse.Namespace) -> int:
     if a.textes:
         essais = [(f"essai-{i:02d}", t) for i, t in enumerate(a.textes, start=1)]
     else:   # phrases du script : comparables aux vrais clips
-        essais = [(p.id, p.arabizi) for p in projet.phrases()[:a.script]]
+        essais = [(p.id, p.texte) for p in projet.phrases()[:a.script]]
     sortie = a.sortie or os.path.join(dossier, "essais")
     # Tous les textes sont vérifiés avant de synthétiser quoi que ce soit.
     prets = [(nom, texte, synthese.ids_texte(texte, projet.config["dialecte"], modele.id_map)[1])
@@ -374,10 +396,18 @@ def parser() -> argparse.ArgumentParser:
                    help="télécharger aussi le dernier checkpoint (~800 Mo)")
     r.set_defaults(fonction=cmd_recuperer)
 
+    i = sous.add_parser("importer", help="importer un corpus déjà découpé (une phrase par fichier)")
+    i.add_argument("nom")
+    i.add_argument("--format", required=True, choices=["tunartts"], help="format du corpus")
+    i.add_argument("--source", required=True, help="dossier du corpus téléchargé")
+    i.add_argument("--locuteur", help="nom du locuteur (défaut : celui du corpus)")
+    i.set_defaults(fonction=cmd_importer)
+
     t = sous.add_parser("tester", help="faire parler le modèle (WAV), en local et hors ligne")
     t.add_argument("nom")
     t.add_argument("textes", nargs="*", metavar="texte",
-                   help="phrases en arabizi ; sans texte, les premières phrases du script")
+                   help="phrases en arabizi ou en arabe vocalisé ; sans texte, "
+                        "les premières phrases du script")
     t.add_argument("--script", type=int, default=3, metavar="N",
                    help="sans texte : nombre de phrases du script (3 par défaut)")
     t.add_argument("--modele", help="dossier ou .onnx (défaut : le plus récent de modeles/)")

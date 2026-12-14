@@ -10,7 +10,9 @@
       kaggle/            envoi préparé par `voix entrainer` (hors git)
       modeles/<date>/    modèles rapatriés par `voix recuperer` (hors git)
 
-Les phonèmes sont calculés depuis l'arabizi avec le convertisseur du dialecte.
+Les phonèmes sont calculés avec le convertisseur du dialecte, depuis la
+colonne arabizi (écriture « arabizi ») ou texte_arabe (écriture « arabe »,
+texte vocalisé).
 Si script.tsv contient une colonne phonemes, elle doit être identique au
 calcul : sinon c'est qu'elle est périmée, et on s'arrête.
 """
@@ -22,7 +24,7 @@ import os
 from dataclasses import dataclass, fields
 
 from .audio.decoupage import ReglagesDecoupage
-from .phonemes import convertisseur
+from .phonemes import ECRITURES, convertisseur
 from .script import PhraseScript
 
 RACINE_DEPOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,6 +33,7 @@ ARCHITECTURES = ("piper",)
 MODELE = {
     "locuteur": "",
     "dialecte": "tunisien",
+    "ecriture": "arabizi",
     "architecture": "piper",
     "sample_rate": 22050,
     "script": "script.tsv",
@@ -113,8 +116,10 @@ class Projet:
         if c["architecture"] not in ARCHITECTURES:
             raise ErreurProjet(f"architecture inconnue {c['architecture']!r} "
                                f"(disponibles : {', '.join(ARCHITECTURES)})")
+        if c["ecriture"] not in ECRITURES:
+            raise ErreurProjet(f"écriture inconnue {c['ecriture']!r} (connues : {', '.join(ECRITURES)})")
         try:
-            convertisseur(c["dialecte"])
+            convertisseur(c["dialecte"], c["ecriture"])
         except ValueError as e:
             raise ErreurProjet(str(e)) from None
         connus = {f.name for f in fields(ReglagesDecoupage)}
@@ -161,10 +166,11 @@ class Projet:
             lignes = list(csv.DictReader(f, delimiter="\t"))
         if not lignes:
             raise ErreurProjet(f"{chemin} ne contient aucune phrase")
-        manquantes = {"id", "arabizi"} - set(lignes[0])
+        colonne = "arabizi" if self.config["ecriture"] == "arabizi" else "texte_arabe"
+        manquantes = {"id", colonne} - set(lignes[0])
         if manquantes:
             raise ErreurProjet(f"{chemin} : colonnes manquantes {sorted(manquantes)}")
-        phonemize = convertisseur(self.config["dialecte"])
+        phonemize = convertisseur(self.config["dialecte"], self.config["ecriture"])
         phrases, vus, erreurs = [], set(), []
         for n, l in enumerate(lignes, start=2):
             pid = (l.get("id") or "").strip()
@@ -173,7 +179,7 @@ class Projet:
                 continue
             vus.add(pid)
             try:
-                calcules = " ".join(phonemize(l["arabizi"]))
+                calcules = " ".join(phonemize(l[colonne]))
             except ValueError as e:
                 erreurs.append(f"{pid} : {e}")
                 continue
@@ -181,7 +187,8 @@ class Projet:
             if ecrits and ecrits != calcules:
                 erreurs.append(f"{pid} : colonne phonemes périmée ({ecrits!r} ≠ {calcules!r})")
                 continue
-            phrases.append(PhraseScript(pid, l["arabizi"], calcules, l.get("texte_arabe", "")))
+            arabizi = l.get("arabizi", "") if colonne == "arabizi" else ""
+            phrases.append(PhraseScript(pid, arabizi, calcules, l.get("texte_arabe", "")))
         if erreurs:
             raise ErreurProjet("script invalide :\n  " + "\n  ".join(erreurs))
         return phrases

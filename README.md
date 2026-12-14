@@ -24,7 +24,30 @@ bin/voix suivre   othman     # état du run et derniers bilans (--attendre, --jo
 bin/voix recuperer othman    # rapatrie le modèle ONNX dans voix/othman/modeles/<date>/
 bin/voix tester   othman     # fait parler le modèle, en local (WAV dans <modèle>/essais/)
 bin/voix tester   othman "aslema, chnoua a7welek?" --ecouter
+bin/voix importer tunartts --format tunartts --source sources/tunartts
 ```
+
+### Corpus importés
+
+Un corpus déjà découpé (une phrase par fichier) devient un projet de voix
+avec `voix importer` : script, clips à 22 050 Hz mono et `decoupage.json`
+sont écrits directement ; `verifier` et `decouper` ne s'appliquent pas, la
+suite (`ecouter`, `dataset`, `entrainer`, `tester`) est la même. La
+provenance et la licence sont notées dans `voix.json` (« source »). Les corpus
+téléchargés vont dans `sources/` (hors git).
+
+Format disponible : `tunartts` —
+[TunArTTS](https://huggingface.co/datasets/Elyadata/TunArTTS) (Elyadata,
+LREC-COLING 2024) : 3 h, un locuteur, arabe tunisien vocalisé à la main.
+**Licence CC BY-NC 4.0 : une voix entraînée dessus reste non commerciale et
+doit citer le corpus.**
+
+### Écriture
+
+`"ecriture"` dans `voix.json` : `arabizi` (colonne `arabizi` du script,
+défaut) ou `arabe` (colonne `texte_arabe`, texte vocalisé ; convertisseur
+`voixdarija/phonemes/tunisien_arabe.py`, qui distingue les emphatiques).
+`voix tester` reconnaît l'écriture de chaque texte d'après ses lettres.
 
 ### Kaggle
 
@@ -123,6 +146,8 @@ voixdarija/                 bibliothèque standard + ffmpeg
   kaggle.py                   dataset et notebook Kaggle par le CLI officiel
   synthese.py                 inférence ONNX Runtime d'un modèle Piper
   phonemes/tunisien.py        arabizi -> phonèmes, darija tunisienne
+  phonemes/tunisien_arabe.py  arabe vocalisé -> phonèmes, darija tunisienne
+  importation.py              import d'un corpus déjà découpé (TunArTTS)
   audio/decoupage.py          détection de parole et découpage en phrases
   architectures/piper.py      dataset Piper (phoneme_ids), notebook Kaggle
   architectures/piper_kaggle.ipynb   modèle du notebook d'entraînement

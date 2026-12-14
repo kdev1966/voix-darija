@@ -1,7 +1,7 @@
 """Faire parler un modèle Piper exporté en ONNX, en local et hors ligne.
 
-Même chaîne que pour l'entraînement : arabizi → phonèmes (convertisseur du
-dialecte) → ids avec la carte du modèle (son .onnx.json) au motif
+Même chaîne que pour l'entraînement : texte (arabizi ou arabe vocalisé,
+détecté d'après les lettres) → phonèmes (convertisseur du dialecte) → ids avec la carte du modèle (son .onnx.json) au motif
 BOS PAD (phonème PAD)* EOS → ONNX Runtime → WAV mono 16 bits.
 
 La partie texte → ids n'utilise que la bibliothèque standard. L'inférence
@@ -19,7 +19,7 @@ import wave
 from dataclasses import dataclass
 
 from .architectures.piper import BOS, EOS, PAD, symbole
-from .phonemes import convertisseur
+from .phonemes import convertisseur, ecriture_du_texte
 from .projet import ErreurProjet
 
 
@@ -75,9 +75,12 @@ def dernier_modele(dossier_modeles: str) -> str:
 
 
 def ids_texte(arabizi: str, dialecte: str, id_map: dict[str, int]) -> tuple[list[str], list[int]]:
-    """(phonèmes, ids). Erreur claire si un son n'a jamais été vu à l'entraînement."""
+    """(phonèmes, ids). Erreur claire si un son n'a jamais été vu à l'entraînement.
+
+    `arabizi` : le texte, en arabizi ou en arabe vocalisé (détecté).
+    """
     try:
-        phonemes = convertisseur(dialecte)(arabizi)
+        phonemes = convertisseur(dialecte, ecriture_du_texte(arabizi))(arabizi)
     except ValueError as e:
         raise ErreurProjet(f"{arabizi!r} : {e}") from None
     inconnus = sorted({symbole(p) for p in phonemes} - set(id_map))

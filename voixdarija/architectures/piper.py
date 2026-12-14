@@ -6,7 +6,7 @@ identiques à celles de la phase A (test de non-régression).
 
 Sorties dans le dossier de destination :
 - wav/<id>.wav : copie des clips ;
-- metadata.csv : fichier|texte arabizi|ids de phonèmes séparés par des espaces
+- metadata.csv : fichier|texte lu|ids de phonèmes séparés par des espaces
   (Piper : --data.dataset_type phoneme_ids ; la doc officielle dit à tort
   data_type) ;
 - phoneme_id_map.json : _=0 PAD, ^=1 BOS, $=2 EOS, puis les symboles par
@@ -69,7 +69,7 @@ def ecrire_dataset(phrases: list[PhraseScript], dossier_clips: str, sortie: str)
     for p in phrases:
         nom = f"{p.id}.wav"
         shutil.copyfile(os.path.join(dossier_clips, "wav", nom), os.path.join(dossier_wav, nom))
-        lignes.append(f"{nom}|{p.arabizi}|{' '.join(str(i) for i in ids_phrase(p, id_map))}")
+        lignes.append(f"{nom}|{p.texte}|{' '.join(str(i) for i in ids_phrase(p, id_map))}")
     with open(os.path.join(sortie, "metadata.csv"), "w", encoding="utf-8") as f:
         f.write("\n".join(lignes) + "\n")
     with open(os.path.join(sortie, "phoneme_id_map.json"), "w", encoding="utf-8") as f:

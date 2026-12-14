@@ -1,0 +1,22 @@
+{
+  "locuteur": "TunArTTS (locuteur SP1)",
+  "dialecte": "tunisien",
+  "ecriture": "arabe",
+  "architecture": "piper",
+  "sample_rate": 22050,
+  "script": "script.tsv",
+  "sessions": [],
+  "decoupage": {},
+  "entrainement": {},
+  "kaggle": {
+    "compte": ""
+  },
+  "source": {
+    "nom": "TunArTTS",
+    "url": "https://huggingface.co/datasets/Elyadata/TunArTTS",
+    "licence": "CC BY-NC 4.0 (usage non commercial, citer les auteurs)",
+    "citation": "Elyadata, « TunArTTS: Tunisian Arabic Text-To-Speech Corpus », LREC-COLING 2024, https://aclanthology.org/2024.lrec-main.1467/",
+    "format": "tunartts",
+    "importe_le": "2026-12-14T02:14:23"
+  }
+}
