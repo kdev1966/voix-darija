@@ -65,8 +65,12 @@ class TestKaggle(BaseProjet):
         self.assertIn("EPOCHS = 50", code_source)
         self.assertIn("PHRASES = 3", code_source)
         self.assertEqual(sorted(os.listdir(os.path.join(dossier, "donnees"))),
-                         ["dataset-metadata.json", "metadata.csv", "phoneme_id_map.json",
-                          "t_001.wav", "t_002.wav", "t_003.wav"])
+                         ["dataset-metadata.json", "metadata.csv", "phoneme_id_map.json", "wav"])
+        self.assertEqual(sorted(os.listdir(os.path.join(dossier, "donnees", "wav"))),
+                         ["t_001.wav", "t_002.wav", "t_003.wav"])
+        # Les WAV partent en une seule archive (-r zip), pas un par un.
+        (create,) = self.appels("datasets", "create")
+        self.assertEqual(create[create.index("-r") + 1], "zip")
         with open(os.path.join(dossier, "lancement.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f)["version_dataset"], 1)
 
@@ -113,6 +117,16 @@ class TestKaggle(BaseProjet):
                 self.assertEqual(code, 1)
                 self.assertIn("auth login --force", erreur)
                 self.assertNotIn("jamais lancé", sortie)
+        self.assertEqual(self.appels("kernels", "push"), [])
+
+    def test_refus_de_creation_du_dataset(self):
+        # Constaté le 2026-12-14 : « Dataset creation error » sort avec le code 0 ;
+        # l'outil attendait alors 30 min un dataset inexistant.
+        self.modifier(creation_erreur="Too many files")
+        code, _, erreur = self.voix("entrainer", "essai")
+        self.assertEqual(code, 1)
+        self.assertIn("Too many files", erreur)
+        self.assertEqual(self.appels("datasets", "status")[1:], [])   # pas d'attente
         self.assertEqual(self.appels("kernels", "push"), [])
 
     def test_erreur_de_push(self):

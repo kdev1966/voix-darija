@@ -10,6 +10,9 @@
 # l'onglet Actions (ou `gh workflow enable entrainement-kaggle.yml`).
 #
 # Mise en place : voir README.md, « Enchaîner les sessions (GitHub Actions) ».
+# La planification ne vaut que pour la branche par défaut (main). GitHub peut
+# retarder les déclenchements : si aucun run « schedule » n'apparaît, pousser
+# une modification de ce fichier sur main réenregistre la planification.
 # La clé Kaggle n'existe ici que comme secret du dépôt (KAGGLE_API_TOKEN).
 # Rien n'est commité : le checkpoint transite par le runner, qui est jetable ;
 # seuls les métriques et journaux (.json, .log) sont gardés comme artefact.

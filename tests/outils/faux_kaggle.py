@@ -2,6 +2,7 @@
 
 Clés de l'état : connecte, compte, dataset (None ou {"version": n}), noyau
 (statut Kaggle ou None), echec, journal (liste de lignes), push_erreur,
+creation_erreur (refus de datasets create / version, code 0 comme Kaggle),
 sorties (noms de fichiers produits par le run), contenus (nom -> texte de ces
 fichiers, « x » par défaut), appels (journal des appels).
 Dataset de reprise (id en « -reprise ») : clé reprise (None ou {"version": n,
@@ -35,6 +36,10 @@ def cle_dataset(ident):
 
 def dataset_envoye():
     """Clé et contenu du dossier envoyé par datasets create / version (-p)."""
+    if etat.get("creation_erreur"):
+        # Comme Kaggle : l'erreur est affichée, mais le code de sortie reste 0.
+        print("Dataset creation error: " + etat["creation_erreur"])
+        fin(0)
     dossier = args[args.index("-p") + 1]
     with open(os.path.join(dossier, "dataset-metadata.json"), encoding="utf-8") as f:
         cle = cle_dataset(json.load(f)["id"])
