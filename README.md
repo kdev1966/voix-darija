@@ -22,6 +22,8 @@ bin/voix dataset  othman     # dataset de l'architecture du projet (Piper)
 bin/voix entrainer othman    # envoie le dataset et lance l'entraînement sur Kaggle
 bin/voix suivre   othman     # état du run et derniers bilans (--attendre, --journal N)
 bin/voix recuperer othman    # rapatrie le modèle ONNX dans voix/othman/modeles/<date>/
+bin/voix tester   othman     # fait parler le modèle, en local (WAV dans <modèle>/essais/)
+bin/voix tester   othman "aslema, chnoua a7welek?" --ecouter
 ```
 
 ### Kaggle
@@ -52,7 +54,9 @@ Réglages dans `voix.json` (valeurs par défaut) :
 "kaggle": {"compte": ""}
 ```
 
-`compte` vide : celui de `kaggle auth login`. Le notebook imprime un bilan
+`compte` vide : celui de `kaggle auth login`. Si la connexion expire (le
+jeton OAuth ne dure pas toute une nuit), `voix` le signale :
+`.venv/bin/kaggle auth login --force`. Le notebook imprime un bilan
 toutes les 5 minutes, arrête le run après 30 minutes sans activité (ni
 checkpoint, ni journal, ni CPU) et, à la fin, ne garde dans sa sortie que le
 modèle, sa config, le journal et le dernier checkpoint. `voix recuperer`
@@ -91,6 +95,22 @@ serrés** (moins de 0,10 s de silence gardé). Une fin de mot très douce peut
 passer sous le seuil de détection sans déclencher d'alerte : seule l'écoute
 le garantit.
 
+### Tester un modèle
+
+`voix tester` synthétise en local, hors ligne, avec ONNX Runtime (comme
+embedkit) : même chaîne que l'entraînement (arabizi → phonèmes → ids avec la
+carte du `.onnx.json`). Sans texte, il prend les premières phrases du script,
+à comparer aux vrais clips. Un son jamais entendu à l'entraînement est
+refusé avec un message clair. ONNX Runtime s'installe dans `.venv`
+(`voix tester` l'y utilise tout seul) :
+
+```
+.venv/bin/pip install onnxruntime numpy
+```
+
+`--lent 1.2` ralentit le débit (length_scale), `--modele` choisit un modèle
+précis, `--ecouter` joue les WAV.
+
 ## Structure du code
 
 ```
@@ -101,6 +121,7 @@ voixdarija/                 bibliothèque standard + ffmpeg
   clips.py                    découpage des sessions, decoupage.json, rapport
   ecoute.py                   page d'écoute
   kaggle.py                   dataset et notebook Kaggle par le CLI officiel
+  synthese.py                 inférence ONNX Runtime d'un modèle Piper
   phonemes/tunisien.py        arabizi -> phonèmes, darija tunisienne
   audio/decoupage.py          détection de parole et découpage en phrases
   architectures/piper.py      dataset Piper (phoneme_ids), notebook Kaggle
@@ -135,3 +156,7 @@ ffmpeg sont absents.
 - Phase A sur Kaggle : l'entraînement fonctionne sur un seul GPU (le mode
   multi-GPU plante), avec validation toutes les 10 epochs (sinon la note UTMOS
   sur CPU domine et 1 000 epochs prennent ~10 h).
+- 2026-12-14 : phase A entraînée par l'outil (`voix entrainer`, relancé une
+  fois depuis le site après 40 min de file d'attente) : 1 000 epochs en 2 h 02
+  sur T4, val_mel 0,85 → 0,50. Modèle de 60 Mo ; synthèse locale ~0,06× le
+  temps réel sur un MacBook Pro Intel de 2015.

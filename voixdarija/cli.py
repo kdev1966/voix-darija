@@ -8,6 +8,7 @@
     voix entrainer <nom>                      envoyer et lancer l'entraînement sur Kaggle
     voix suivre   <nom>                       état du run Kaggle et derniers bilans
     voix recuperer <nom>                      rapatrier le modèle dans voix/<nom>/modeles/
+    voix tester   <nom> ["texte arabizi" ...] faire parler le modèle, en local (ONNX Runtime)
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ from . import kaggle
 from .architectures import piper
 from .clips import decouper_sessions, lire_decoupage
 from .ecoute import page_ecoute
-from .projet import ARCHITECTURES, ErreurProjet, Projet, racine_voix
+from .projet import ARCHITECTURES, RACINE_DEPOT, ErreurProjet, Projet, racine_voix
 from .verification import verifier_session
 
 SYMBOLES = {"info": "ℹ️ ", "alerte": "⚠️ ", "erreur": "❌"}
@@ -275,6 +276,60 @@ def cmd_recuperer(a: argparse.Namespace) -> int:
     return 0
 
 
+def python_inference() -> str | None:
+    """Python de .venv si l'interpréteur courant n'a pas onnxruntime."""
+    try:
+        import numpy  # noqa: F401
+        import onnxruntime  # noqa: F401
+        return None
+    except ImportError:
+        venv = os.path.join(RACINE_DEPOT, ".venv", "bin", "python")
+        if os.path.exists(venv) and os.path.realpath(sys.executable) != os.path.realpath(venv):
+            return venv
+        raise ErreurProjet("onnxruntime introuvable : .venv/bin/pip install onnxruntime numpy "
+                           "(voir le README)") from None
+
+
+def cmd_tester(a: argparse.Namespace) -> int:
+    from . import synthese
+    projet = Projet.charger(a.nom)
+    autre = python_inference()
+    if autre:   # l'inférence tourne dans .venv (onnxruntime) ; le reste de l'outil en 3.9
+        env = {**os.environ, "PYTHONPATH": RACINE_DEPOT, "PYTHONWARNINGS": "ignore"}
+        return subprocess.run([autre, "-m", "voixdarija", *a.argv], env=env).returncode
+    dossier = a.modele or synthese.dernier_modele(projet.chemin("modeles"))
+    modele = synthese.charger_modele(dossier)
+    if os.path.isfile(dossier):
+        dossier = os.path.dirname(dossier)
+    if a.textes:
+        essais = [(f"essai-{i:02d}", t) for i, t in enumerate(a.textes, start=1)]
+    else:   # phrases du script : comparables aux vrais clips
+        essais = [(p.id, p.arabizi) for p in projet.phrases()[:a.script]]
+    sortie = a.sortie or os.path.join(dossier, "essais")
+    # Tous les textes sont vérifiés avant de synthétiser quoi que ce soit.
+    prets = [(nom, texte, synthese.ids_texte(texte, projet.config["dialecte"], modele.id_map)[1])
+             for nom, texte in essais]
+    synth = synthese.Synthetiseur(modele)
+    print(f"Modèle : {modele.onnx}")
+    fichiers = []
+    for nom, texte, ids in prets:
+        echantillons, calcul = synth.synthetiser(ids, a.lent)
+        chemin = os.path.join(sortie, f"{nom}.wav")
+        synthese.ecrire_wav(chemin, echantillons, modele.sample_rate)
+        duree = len(echantillons) / modele.sample_rate
+        print(f"  {nom}  {duree:4.1f} s audio, {calcul:4.2f} s de calcul "
+              f"({calcul / max(duree, 1e-6):.2f}× le temps réel)  {texte}")
+        fichiers.append(chemin)
+    print(f"WAV dans {sortie}")
+    if not a.textes:
+        print(f"Comparer avec les vrais clips : {os.path.join(projet.dossier_clips, 'wav')}")
+    if a.ecouter and shutil.which("afplay"):
+        for chemin in fichiers:
+            print(f"♪ {os.path.basename(chemin)}", flush=True)
+            subprocess.run(["afplay", chemin], check=False)
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="voix", description="Préparer et entraîner des voix darija.")
     p.add_argument("--version", action="version", version=f"voix {__version__}")
@@ -318,11 +373,26 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--avec-checkpoint", action="store_true",
                    help="télécharger aussi le dernier checkpoint (~800 Mo)")
     r.set_defaults(fonction=cmd_recuperer)
+
+    t = sous.add_parser("tester", help="faire parler le modèle (WAV), en local et hors ligne")
+    t.add_argument("nom")
+    t.add_argument("textes", nargs="*", metavar="texte",
+                   help="phrases en arabizi ; sans texte, les premières phrases du script")
+    t.add_argument("--script", type=int, default=3, metavar="N",
+                   help="sans texte : nombre de phrases du script (3 par défaut)")
+    t.add_argument("--modele", help="dossier ou .onnx (défaut : le plus récent de modeles/)")
+    t.add_argument("--sortie", help="dossier des WAV (défaut : <modèle>/essais)")
+    t.add_argument("--lent", type=float, metavar="X",
+                   help="length_scale : >1 ralentit, <1 accélère (défaut : celui du modèle)")
+    t.add_argument("--ecouter", action="store_true", help="jouer les WAV (afplay)")
+    t.set_defaults(fonction=cmd_tester)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
     args = parser().parse_args(argv)
+    args.argv = argv
     try:
         return args.fonction(args)
     except ErreurProjet as e:
